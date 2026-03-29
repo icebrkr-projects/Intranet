@@ -1,0 +1,181 @@
+{
+  "status": "success",
+  "attendance": {
+    "student_info": {
+      "registration_number": "RA0000000000000",
+      "name": "STUDENT NAME",
+      "program": "B.Tech",
+      "department": "Computer Science and Engineering",
+      "specialization": "Data Science",
+      "semester": "6",
+      "enrollment_status": "true",
+      "enrollment_date": "01-Jan-25"
+    },
+    "attendance": {
+      "courses": {
+        "COURSE1": {
+          "course_title": "Course Title 1",
+          "category": "Theory",
+          "faculty_name": "Dr.Faculty One",
+          "slot": "A",
+          "room_no": "ROOM101",
+          "hours_conducted": 30,
+          "hours_absent": 2,
+          "attendance_percentage": 93.33
+        },
+        "COURSE2": {
+          "course_title": "Course Title 2",
+          "category": "Theory",
+          "faculty_name": "Dr.Faculty Two",
+          "slot": "B",
+          "room_no": "ROOM102",
+          "hours_conducted": 32,
+          "hours_absent": 3,
+          "attendance_percentage": 90.62
+        },
+        "COURSE3": {
+          "course_title": "Course Title 3",
+          "category": "Theory",
+          "faculty_name": "Dr.Faculty Three",
+          "slot": "C",
+          "room_no": "ROOM103",
+          "hours_conducted": 28,
+          "hours_absent": 1,
+          "attendance_percentage": 96.42
+        },
+        "COURSE4": {
+          "course_title": "Course Title 4",
+          "category": "Theory",
+          "faculty_name": "Dr.Faculty Four",
+          "slot": "D",
+          "room_no": "ROOM104",
+          "hours_conducted": 27,
+          "hours_absent": 2,
+          "attendance_percentage": 92.59
+        },
+        "COURSE5": {
+          "course_title": "Course Title 5",
+          "category": "Theory",
+          "faculty_name": "Dr.Faculty Five",
+          "slot": "F",
+          "room_no": "ROOM105",
+          "hours_conducted": 22,
+          "hours_absent": 4,
+          "attendance_percentage": 81.81
+        },
+        "COURSE6": {
+          "course_title": "Course Title 6",
+          "category": "Theory",
+          "faculty_name": "Dr.Faculty Six",
+          "slot": "G",
+          "room_no": "ROOM106",
+          "hours_conducted": 31,
+          "hours_absent": 4,
+          "attendance_percentage": 87.09
+        },
+        "LAB1": {
+          "course_title": "Project",
+          "category": "Practical",
+          "faculty_name": "Dr.Faculty Three",
+          "slot": "LAB",
+          "room_no": "",
+          "hours_conducted": 20,
+          "hours_absent": 0,
+          "attendance_percentage": 100
+        }
+      },
+      "overall_attendance": 90.0,
+      "total_hours_conducted": 200,
+      "total_hours_absent": 20
+    },
+    "marks": {
+      "COURSE1": {
+        "course_type": "Theory",
+        "tests": [
+          {
+            "test_name": "Test 1",
+            "obtained_marks": 14,
+            "max_marks": 15,
+            "percentage": 93.33
+          }
+        ]
+      },
+      "COURSE2": {
+        "course_type": "Theory",
+        "tests": [
+          {
+            "test_name": "Test 1",
+            "obtained_marks": 12,
+            "max_marks": 15,
+            "percentage": 80
+          }
+        ]
+      },
+      "LAB1": {
+        "course_type": "Practical",
+        "tests": [
+          {
+            "test_name": "Assessment 1",
+            "obtained_marks": 28,
+            "max_marks": 30,
+            "percentage": 93.33
+          }
+        ]
+      }
+    },
+    "summary": {},
+    "day_order": 1
+  },
+  "timetable": {
+    "student_info": {
+      "registration_number": "RA0000000000000",
+      "name": "STUDENT NAME",
+      "batch": "1",
+      "mobile": "9000000000",
+      "program": "B.Tech",
+      "department": "CSE",
+      "semester": "6"
+    },
+    "courses": [
+      {
+        "s_no": "1",
+        "course_code": "COURSE1",
+        "course_title": "Course Title 1",
+        "credit": 3,
+        "regn_type": "Regular",
+        "category": "Core",
+        "course_type": "Theory",
+        "faculty_name": "Dr.Faculty One",
+        "slot": "A",
+        "room_no": "ROOM101",
+        "academic_year": "AY2025-26"
+      }
+    ],
+    "advisors": {
+      "faculty_advisor": {
+        "name": "Dr.Faculty Advisor",
+        "email": "advisor@example.com",
+        "phone": "9000000001"
+      },
+      "academic_advisor": {
+        "name": "Dr.Academic Advisor",
+        "email": "academic@example.com",
+        "phone": "9000000002"
+      }
+    },
+    "total_credits": 20
+  },
+  "session_data": {
+    "cookies": {
+      "session_id": "dummy_session_id",
+      "auth_token": "dummy_auth_token"
+    },
+    "identifier": "00000000000",
+    "digest": "dummy_digest_value",
+    "csrf_token": "dummy_csrf_token"
+  },
+  "session_info": {
+    "session_reused": false,
+    "session_type": "new"
+  }
+}
