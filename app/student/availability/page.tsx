@@ -3,6 +3,12 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
+const GUIDELINES = [
+  'Profiles marked as Unavailable will not appear in the "Search for Tutors" directory.',
+  "Your status will automatically revert to Available once the end date is reached.",
+  "Pending session requests will be paused while you are inactive.",
+];
+
 export default function AvailabilityPage() {
   const [status, setStatus] = useState("available");
   const [startDate, setStartDate] = useState("");
@@ -10,6 +16,7 @@ export default function AvailabilityPage() {
   const [reason, setReason] = useState("Exams");
   const [customReason, setCustomReason] = useState("");
   const [netid, setNetid] = useState<string | null>(null);
+  const [entries, setEntries] = useState<any[]>([]);
 
   // 🔥 get user
   useEffect(() => {
@@ -20,167 +27,250 @@ export default function AvailabilityPage() {
     }
   }, []);
 
-  // 🔥 save
-  const handleSave = async () => {
+  // 🔥 FETCH ALL ENTRIES
+  const fetchEntries = async () => {
     if (!netid) return;
-
-    const payload = {
-      status,
-      startDate,
-      endDate,
-      reason,
-      customReason,
-    };
-
-    const { data: existing } = await supabase
+    const { data } = await supabase
       .from("availability")
       .select("*")
       .eq("netid", netid)
-      .maybeSingle();
-
-    if (existing) {
-      await supabase
-        .from("availability")
-        .update({ data: payload })
-        .eq("netid", netid);
-    } else {
-      await supabase.from("availability").insert([
-        {
-          netid,
-          data: payload,
-        },
-      ]);
-    }
-
-    alert("Status Updated!");
+      .order("created_at", { ascending: false });
+    setEntries(data || []);
   };
 
+  useEffect(() => {
+    if (netid) fetchEntries();
+  }, [netid]);
+
+  // 🔥 SAVE (INSERT ONLY)
+  const handleSave = async () => {
+    if (!netid) return;
+    const { error } = await supabase.from("availability").insert([
+      {
+        netid,
+        status,
+        start_date: startDate,
+        end_date: endDate,
+        reason,
+        custom_reason: customReason,
+      },
+    ]);
+    if (error) {
+      console.error(error);
+      alert("Error saving");
+      return;
+    }
+    alert("Availability added!");
+    setStartDate("");
+    setEndDate("");
+    setCustomReason("");
+    fetchEntries();
+  };
+
+  // 🔥 DELETE ENTRY
+  const handleDelete = async (id: string) => {
+    await supabase.from("availability").delete().eq("id", id);
+    fetchEntries();
+  };
+
+  const lastEntry = entries[0];
+
   return (
-    <div className="grid grid-cols-12 gap-6">
-      
-      {/* 🔹 LEFT PANEL */}
-      <div className="col-span-8 bg-white rounded-2xl p-6 shadow-sm">
-        
-        <h1 className="text-2xl font-bold mb-2">Status Control</h1>
-        <p className="text-gray-500 text-sm mb-6">
-          Manage your visibility. Set yourself as "Not Available" to hide your profile.
+    <div className="min-h-screen bg-gray-50 px-4 py-6 sm:px-6 lg:px-8">
+
+      {/* Page Header */}
+      <div className="mb-6">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Status Control</h1>
+        <p className="mt-1 text-sm text-gray-500 max-w-xl">
+          Manage your visibility within the Icebrkr Network. Setting yourself as
+          &lsquo;Not Available&rsquo; will temporarily hide your profile from search results and
+          match suggestions.
         </p>
+      </div>
 
-        {/* Status Toggle */}
-        <div className="mb-6">
-          <p className="text-xs text-gray-400 mb-2">CURRENT STATUS</p>
+      {/* Two-column layout */}
+      <div className="flex flex-col lg:flex-row gap-6">
 
-          <div className="flex gap-3">
+        {/* LEFT: FORM */}
+        <div className="flex-1 bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+
+          {/* CURRENT STATUS */}
+          <p className="text-xs font-semibold tracking-widest text-gray-400 uppercase mb-3">
+            Current Status
+          </p>
+          <div className="flex gap-3 mb-6">
             <button
               onClick={() => setStatus("available")}
-              className={`px-4 py-2 rounded-lg border ${
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 text-sm font-medium transition-all ${
                 status === "available"
-                  ? "border-teal-600 text-teal-700 bg-teal-50"
-                  : "bg-gray-100 text-gray-500"
+                  ? "border-teal-700 text-teal-700 bg-white shadow-sm"
+                  : "border-gray-200 text-gray-500 bg-white"
               }`}
             >
-              ● Available
+              <span className={`w-2 h-2 rounded-full ${status === "available" ? "bg-teal-500" : "bg-gray-300"}`} />
+              Available
             </button>
 
             <button
               onClick={() => setStatus("not_available")}
-              className={`px-4 py-2 rounded-lg ${
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 text-sm font-medium transition-all ${
                 status === "not_available"
-                  ? "bg-gray-300"
-                  : "bg-gray-100 text-gray-500"
+                  ? "border-gray-500 text-gray-700 bg-white shadow-sm"
+                  : "border-gray-200 text-gray-500 bg-white"
               }`}
             >
-              ● Not Available
+              <span className={`w-2 h-2 rounded-full ${status === "not_available" ? "bg-gray-500" : "bg-gray-300"}`} />
+              Not Available
             </button>
           </div>
-        </div>
 
-        {/* Date Inputs */}
-        <div className="mb-6 grid grid-cols-2 gap-4">
-          <div>
-            <p className="text-xs text-gray-400 mb-1">Start Date</p>
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="w-full p-2 border rounded-lg"
-            />
+          {/* INACTIVITY PERIOD */}
+          <p className="text-xs font-semibold tracking-widest text-gray-400 uppercase mb-3">
+            Inactivity Period
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            <div>
+              <label className="block text-xs text-gray-500 mb-1">Start Date</label>
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-full p-2.5 border border-gray-200 rounded-xl text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-500 mb-1">End Date</label>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="w-full p-2.5 border border-gray-200 rounded-xl text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+            </div>
           </div>
 
-          <div>
-            <p className="text-xs text-gray-400 mb-1">End Date</p>
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="w-full p-2 border rounded-lg"
-            />
+          {/* REASON FOR ABSENCE */}
+          <p className="text-xs font-semibold tracking-widest text-gray-400 uppercase mb-3">
+            Reason for Absence
+          </p>
+          <div className="relative mb-6">
+            <select
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              className="w-full appearance-none p-2.5 border border-gray-200 rounded-xl text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 pr-10"
+            >
+              <option>Exams</option>
+              <option>Personal</option>
+              <option>Health</option>
+            </select>
+            <svg
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
           </div>
-        </div>
 
-        {/* Reason */}
-        <div className="mb-6">
-          <p className="text-xs text-gray-400 mb-1">Reason for Absence</p>
-
-          <select
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            className="w-full p-2 border rounded-lg"
-          >
-            <option>Exams</option>
-            <option>Personal</option>
-            <option>Health</option>
-          </select>
-        </div>
-
-        {/* Custom Reason */}
-        <div className="mb-6">
-          <p className="text-xs text-gray-400 mb-1">Custom Reason</p>
-
+          {/* CUSTOM REASON DETAILS */}
+          <p className="text-xs font-semibold tracking-widest text-gray-400 uppercase mb-3">
+            Custom Reason Details
+          </p>
           <textarea
-            placeholder="Provide more context..."
+            placeholder="Provide more context (optional)..."
             value={customReason}
             onChange={(e) => setCustomReason(e.target.value)}
-            className="w-full p-3 border rounded-lg"
+            rows={4}
+            className="w-full p-3 border border-gray-200 rounded-xl text-sm text-gray-700 mb-6 resize-none focus:outline-none focus:ring-2 focus:ring-teal-500 placeholder-gray-300"
           />
+
+          {/* SAVE BUTTON */}
+          <button
+            onClick={handleSave}
+            className="w-full bg-teal-800 hover:bg-teal-700 text-white py-3.5 rounded-xl text-sm font-semibold tracking-wide transition-colors flex items-center justify-center gap-2"
+          >
+            Update Status
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+            </svg>
+          </button>
         </div>
 
-        {/* Button */}
-        <button
-          onClick={handleSave}
-          className="w-full bg-teal-700 text-white py-3 rounded-xl font-semibold hover:bg-teal-800"
-        >
-          Update Status →
-        </button>
-      </div>
+        {/* RIGHT: SIDEBAR */}
+        <div className="w-full lg:w-72 flex flex-col gap-4">
 
-      {/* 🔹 RIGHT PANEL */}
-      <div className="col-span-4 space-y-4">
-        
-        {/* Last Active */}
-        <div className="bg-teal-800 text-white p-4 rounded-2xl">
-          <p className="text-xs opacity-70">Last Active Period</p>
-          <h3 className="text-lg font-semibold mt-1">
-            Exam Preparation
-          </h3>
+          {/* Last Active Period */}
+          <div className="bg-teal-800 text-white rounded-2xl p-5">
+            <div className="flex items-center gap-2 mb-3">
+              <svg className="w-4 h-4 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <p className="text-sm font-semibold">Last Active Period</p>
+            </div>
+            {lastEntry ? (
+              <>
+                <p className="text-xs font-semibold text-teal-300 uppercase tracking-wider mb-0.5">
+                  {lastEntry.start_date} &ndash; {lastEntry.end_date}
+                </p>
+                <p className="text-sm font-medium">{lastEntry.reason}</p>
+              </>
+            ) : (
+              <p className="text-xs text-teal-300">No entries yet</p>
+            )}
+          </div>
+
+          {/* Platform Guidelines */}
+          <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+            <p className="text-sm font-semibold text-gray-800 mb-3">Platform Guidelines</p>
+            <ul className="space-y-3">
+              {GUIDELINES.map((text, i) => (
+                <li key={i} className="flex gap-2.5 text-xs text-gray-500 leading-relaxed">
+                  <svg className="w-3.5 h-3.5 mt-0.5 shrink-0 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Focus Banner */}
+          <div className="relative bg-gray-700 rounded-2xl overflow-hidden h-28 flex items-end p-4">
+            <div className="absolute inset-0 bg-gradient-to-t from-gray-900/80 to-transparent" />
+            <p className="relative text-white text-sm font-semibold">Focus on what matters.</p>
+          </div>
+
+          {/* ENTRIES LIST */}
+          {entries.length > 0 && (
+            <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+              <p className="text-sm font-semibold text-gray-800 mb-3">Your Availability</p>
+              <div className="space-y-2">
+                {entries.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex justify-between items-center p-3 bg-gray-50 rounded-xl"
+                  >
+                    <div>
+                      <p className="text-xs font-medium text-gray-700">
+                        {item.start_date} &rarr; {item.end_date}
+                      </p>
+                      <p className="text-xs text-gray-400">
+                        {item.reason} ({item.status})
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => handleDelete(item.id)}
+                      className="text-red-400 hover:text-red-600 text-xs font-medium transition-colors"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-
-        {/* Guidelines */}
-        <div className="bg-white p-4 rounded-2xl shadow-sm">
-          <h3 className="font-semibold mb-2">Platform Guidelines</h3>
-
-          <ul className="text-sm text-gray-500 space-y-2">
-            <li>• Unavailable users won't appear in search</li>
-            <li>• Status auto resets after end date</li>
-            <li>• Requests pause when inactive</li>
-          </ul>
-        </div>
-
-        {/* Bottom Card */}
-        <div className="bg-gray-100 p-4 rounded-2xl text-gray-600">
-          Focus on what matters.
-        </div>
-
       </div>
     </div>
   );

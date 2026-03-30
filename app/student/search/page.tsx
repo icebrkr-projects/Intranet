@@ -32,8 +32,8 @@ export default function DirectoryPage() {
   });
 
   return (
-    <div className="space-y-6">
-      
+    <div className="space-y-6 px-4 sm:px-6 lg:px-8">
+
       {/* Header */}
       <h1 className="text-xl font-semibold">Student Directory</h1>
 
@@ -53,7 +53,7 @@ export default function DirectoryPage() {
       </div>
 
       {/* Grid */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.map((student) => (
           <StudentCard key={student.netid} student={student} />
         ))}
