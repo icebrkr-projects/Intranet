@@ -17,7 +17,7 @@ export default function LoginPage() {
 
     try {
       // 1️⃣ Check if user exists in DB
-      const { data: user, error } = await supabase
+      const { data: user } = await supabase
         .from("students")
         .select("*")
         .eq("netid", netid)
@@ -26,8 +26,14 @@ export default function LoginPage() {
       if (user) {
         console.log("User found in DB");
 
+        // ✅ Save data locally
         localStorage.setItem("studentData", JSON.stringify(user.data));
-        router.push("/student/dashboard");
+
+        // ✅ SET COOKIE (IMPORTANT FOR MIDDLEWARE)
+        document.cookie = "loggedIn=true; path=/";
+
+        // ✅ Redirect
+        router.push("/student");
         return;
       }
 
@@ -40,7 +46,7 @@ export default function LoginPage() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            email: netid, // 🔥 IMPORTANT
+            email: netid,
             password,
           }),
         }
@@ -65,14 +71,19 @@ export default function LoginPage() {
         ]);
 
       if (insertError) {
-  console.error("INSERT ERROR:", insertError);
-  alert(insertError.message);
-  return;
-}
+        console.error("INSERT ERROR:", insertError);
+        alert(insertError.message);
+        return;
+      }
 
-      // 4️⃣ Save locally & redirect
+      // 4️⃣ Save locally
       localStorage.setItem("studentData", JSON.stringify(apiData));
-      router.push("/student/dashboard");
+
+      // ✅ SET COOKIE (IMPORTANT)
+      document.cookie = "loggedIn=true; path=/";
+
+      // ✅ Redirect
+      router.push("/student");
 
     } catch (err) {
       console.error(err);
@@ -85,11 +96,13 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
       <div className="w-full max-w-md bg-white shadow-lg rounded-2xl p-6">
+        
         <h1 className="text-2xl font-bold text-center mb-6">
           Student Login
         </h1>
 
         <form onSubmit={handleLogin} className="space-y-4">
+          
           <input
             type="text"
             placeholder="NetID / Email"
@@ -115,6 +128,7 @@ export default function LoginPage() {
           >
             {loading ? "Logging in..." : "Login"}
           </button>
+
         </form>
       </div>
     </div>

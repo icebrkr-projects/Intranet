@@ -4,13 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { NavItem } from "@/lib/navigation";
+import { useAuth } from "@/hooks/useAuth";
 
 type RoleShellProps = {
   roleLabel: string;
   productLabel: string;
   navItems: NavItem[];
-  pageTitle?: string;       // e.g. "Weekly Schedule", "Edit Profile", "Dashboard"
-  pageSubtitle?: string;    // e.g. "Semester 2", "Student Network"
+  pageTitle?: string; // e.g. "Weekly Schedule", "Edit Profile", "Dashboard"
+  pageSubtitle?: string; // e.g. "Semester 2", "Student Network"
   children: ReactNode;
 };
 
@@ -23,12 +24,14 @@ export function RoleShell({
   children,
 }: RoleShellProps) {
   const pathname = usePathname();
+  const { logout } = useAuth();
+  const { user } = useAuth();
 
   // Derive title from active nav item if not explicitly provided
   const activeNav = navItems.find(
     (item) =>
       pathname === item.href ||
-      (item.href !== "/" && pathname.startsWith(item.href + "/"))
+      (item.href !== "/" && pathname.startsWith(item.href + "/")),
   );
   const derivedTitle = pageTitle ?? activeNav?.label ?? "Dashboard";
   const derivedSubtitle = pageSubtitle ?? roleLabel;
@@ -63,8 +66,24 @@ export function RoleShell({
               {/* Simple geometric "IB" logo mark */}
               <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
                 <rect x="4" y="4" width="6" height="14" rx="1.5" fill="white" />
-                <rect x="12" y="4" width="6" height="6" rx="1.5" fill="white" opacity="0.8" />
-                <rect x="12" y="12" width="6" height="6" rx="1.5" fill="white" opacity="0.6" />
+                <rect
+                  x="12"
+                  y="4"
+                  width="6"
+                  height="6"
+                  rx="1.5"
+                  fill="white"
+                  opacity="0.8"
+                />
+                <rect
+                  x="12"
+                  y="12"
+                  width="6"
+                  height="6"
+                  rx="1.5"
+                  fill="white"
+                  opacity="0.6"
+                />
               </svg>
             </div>
             <div>
@@ -116,18 +135,26 @@ export function RoleShell({
                     backgroundColor: isActive ? "#E6F4F4" : "transparent",
                     textDecoration: "none",
                     transition: "all 0.15s ease",
-                    borderLeft: isActive ? "3px solid #0D7377" : "3px solid transparent",
+                    borderLeft: isActive
+                      ? "3px solid #0D7377"
+                      : "3px solid transparent",
                   }}
                   onMouseEnter={(e) => {
                     if (!isActive) {
-                      (e.currentTarget as HTMLAnchorElement).style.backgroundColor = "#F9FAFB";
-                      (e.currentTarget as HTMLAnchorElement).style.color = "#374151";
+                      (
+                        e.currentTarget as HTMLAnchorElement
+                      ).style.backgroundColor = "#F9FAFB";
+                      (e.currentTarget as HTMLAnchorElement).style.color =
+                        "#374151";
                     }
                   }}
                   onMouseLeave={(e) => {
                     if (!isActive) {
-                      (e.currentTarget as HTMLAnchorElement).style.backgroundColor = "transparent";
-                      (e.currentTarget as HTMLAnchorElement).style.color = "#6B7280";
+                      (
+                        e.currentTarget as HTMLAnchorElement
+                      ).style.backgroundColor = "transparent";
+                      (e.currentTarget as HTMLAnchorElement).style.color =
+                        "#6B7280";
                     }
                   }}
                 >
@@ -143,8 +170,19 @@ export function RoleShell({
                     }}
                   >
                     {item.icon ?? (
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                        <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.5" />
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                      >
+                        <circle
+                          cx="8"
+                          cy="8"
+                          r="6"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                        />
                       </svg>
                     )}
                   </span>
@@ -173,14 +211,22 @@ export function RoleShell({
               borderLeft: "3px solid transparent",
             }}
             onMouseEnter={(e) => {
-              (e.currentTarget as HTMLAnchorElement).style.backgroundColor = "#F9FAFB";
+              (e.currentTarget as HTMLAnchorElement).style.backgroundColor =
+                "#F9FAFB";
             }}
             onMouseLeave={(e) => {
-              (e.currentTarget as HTMLAnchorElement).style.backgroundColor = "transparent";
+              (e.currentTarget as HTMLAnchorElement).style.backgroundColor =
+                "transparent";
             }}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.5" />
+              <circle
+                cx="8"
+                cy="8"
+                r="2.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
               <path
                 d="M8 1v2M8 13v2M1 8h2M13 8h2M2.93 2.93l1.41 1.41M11.66 11.66l1.41 1.41M2.93 13.07l1.41-1.41M11.66 4.34l1.41-1.41"
                 stroke="currentColor"
@@ -192,10 +238,7 @@ export function RoleShell({
           </Link>
 
           <button
-            onClick={() => {
-              localStorage.removeItem("studentData");
-              window.location.href = "/login";
-            }}
+            onClick={logout}
             style={{
               display: "flex",
               alignItems: "center",
@@ -214,10 +257,12 @@ export function RoleShell({
               width: "100%",
             }}
             onMouseEnter={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#FEF2F2";
+              (e.currentTarget as HTMLButtonElement).style.backgroundColor =
+                "#FEF2F2";
             }}
             onMouseLeave={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.backgroundColor = "transparent";
+              (e.currentTarget as HTMLButtonElement).style.backgroundColor =
+                "transparent";
             }}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -235,7 +280,10 @@ export function RoleShell({
       </aside>
 
       {/* ─── Right panel ─────────────────────────────────────────── */}
-      <div className="flex flex-col flex-1 min-w-0" style={{ padding: "20px 24px" }}>
+      <div
+        className="flex flex-col flex-1 min-w-0"
+        style={{ padding: "20px 24px" }}
+      >
         {/* Top Navbar */}
         <header
           style={{
@@ -297,8 +345,19 @@ export function RoleShell({
                   pointerEvents: "none",
                 }}
               >
-                <circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" strokeWidth="1.4" />
-                <path d="M10 10l3 3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                <circle
+                  cx="6.5"
+                  cy="6.5"
+                  r="4.5"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                />
+                <path
+                  d="M10 10l3 3"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                />
               </svg>
               <input
                 type="text"
@@ -319,7 +378,8 @@ export function RoleShell({
                 }}
                 onFocus={(e) => {
                   e.currentTarget.style.borderColor = "#0D7377";
-                  e.currentTarget.style.boxShadow = "0 0 0 3px rgba(13,115,119,0.1)";
+                  e.currentTarget.style.boxShadow =
+                    "0 0 0 3px rgba(13,115,119,0.1)";
                 }}
                 onBlur={(e) => {
                   e.currentTarget.style.borderColor = "#E5E7EB";
@@ -375,7 +435,13 @@ export function RoleShell({
               }}
             >
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.4" />
+                <circle
+                  cx="8"
+                  cy="8"
+                  r="6.5"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                />
                 <path
                   d="M6 6.5C6 5.4 6.9 4.5 8 4.5s2 .9 2 2c0 1.5-2 1.5-2 3"
                   stroke="currentColor"
@@ -386,29 +452,44 @@ export function RoleShell({
               </svg>
             </button>
 
-            {/* Avatar */}
+            {/* Avatar + Name */}
             <div
               style={{
-                width: "36px",
-                height: "36px",
-                borderRadius: "50%",
-                background: "linear-gradient(135deg, #0D7377 0%, #14A085 100%)",
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-                flexShrink: 0,
+                gap: "10px",
               }}
             >
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                <circle cx="9" cy="7" r="3.5" stroke="white" strokeWidth="1.4" />
-                <path
-                  d="M2.5 16c0-3.59 2.91-6.5 6.5-6.5s6.5 2.91 6.5 6.5"
-                  stroke="white"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                />
-              </svg>
+              {/* Avatar */}
+              <div
+                style={{
+                  width: "36px",
+                  height: "36px",
+                  borderRadius: "50%",
+                  background:
+                    "linear-gradient(135deg, #0D7377 0%, #14A085 100%)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "white",
+                  fontSize: "14px",
+                  fontWeight: 600,
+                }}
+              >
+                {user?.timetable?.student_info?.name?.[0] || "U"}
+              </div>
+
+              {/* Name */}
+              <span
+                style={{
+                  fontSize: "13px",
+                  fontFamily: "'DM Sans', 'Segoe UI', sans-serif",
+                  color: "#374151",
+                  fontWeight: 500,
+                }}
+              >
+                {user?.timetable?.student_info?.name || "Student"}
+              </span>
             </div>
           </div>
         </header>
