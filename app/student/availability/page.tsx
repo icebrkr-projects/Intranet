@@ -461,12 +461,12 @@ export default function AvailabilityPage() {
     });
   };
 
-  const handleDelete = async (id: string) => {
-    if (!supabase) {
+  const handleDelete = async (id: string | number | undefined) => {
+    if (!supabase || id === undefined) {
       return;
     }
     await supabase.from("availability").delete().eq("id", id);
-    setEntries((current) => current.filter((entry) => String(entry.id) !== id));
+    setEntries((current) => current.filter((entry) => String(entry.id) !== String(id)));
   };
 
   const lastEntry = entries[0];
