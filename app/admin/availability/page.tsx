@@ -112,7 +112,9 @@ function getStudentBreakdown(
   now: Date,
 ) {
   const reg = getStudentRegistrationNumber(student.data);
-  const availability = availabilityRows.find((row) => row.netid === reg)?.data;
+  const availability = availabilityRows.find(
+    (row) => row.netid === reg || row.netid === student.netid,
+  )?.data;
   const summary = getCurrentAvailabilitySummary(
     student,
     new Map(availabilityRows.map((row) => [row.netid, row.data])),
@@ -740,7 +742,7 @@ export default function AdminAvailabilityPage() {
   const busyTotalPages = Math.max(1, Math.ceil(busyNowRows.length / PAGE_SIZE));
   const safeAvailablePage = Math.min(availablePage, availableTotalPages);
   const safeBusyPage = Math.min(busyPage, busyTotalPages);
-  const currentAcademicDayStatus = useMemo(() => {
+  const currentAcademicDayStatus = (() => {
     const centralStatus = academicDayMap.get(currentTime.toISOString().slice(0, 10));
     if (centralStatus) {
       return centralStatus;
@@ -757,6 +759,19 @@ export default function AdminAvailabilityPage() {
       }
     }
 
+    for (const student of students) {
+      const attendanceDayOrder = Number(student.data?.attendance?.day_order);
+      if (Number.isFinite(attendanceDayOrder) && attendanceDayOrder > 0) {
+        return {
+          date: currentTime.toISOString().slice(0, 10),
+          dayOrder: attendanceDayOrder,
+          isHoliday: false,
+          title: null,
+          source: "attendance" as const,
+        };
+      }
+    }
+
     return {
       date: currentTime.toISOString().slice(0, 10),
       dayOrder: null,
@@ -764,7 +779,7 @@ export default function AdminAvailabilityPage() {
       title: null,
       source: "unknown" as const,
     };
-  }, [academicDayMap, currentTime, students]);
+  })();
 
   const pagedAvailableRows = useMemo(
     () =>

@@ -226,7 +226,8 @@ export function getCurrentAvailabilitySummary(
   now = new Date(),
 ) {
   const registrationNumber = getStudentRegistrationNumber(student.data);
-  const availability = availabilityMap.get(registrationNumber);
+  const availability =
+    availabilityMap.get(registrationNumber) ?? availabilityMap.get(student.netid);
 
   const manualUnavailable =
     availability?.status === "not_available" &&
@@ -312,9 +313,9 @@ export function getUpcomingAbsences(
 ) {
   const today = now.toISOString().slice(0, 10);
   const studentMap = new Map(
-    students.map((student) => [
-      getStudentRegistrationNumber(student.data),
-      getStudentName(student.data),
+    students.flatMap((student) => [
+      [getStudentRegistrationNumber(student.data), getStudentName(student.data)],
+      [student.netid, getStudentName(student.data)],
     ]),
   );
 

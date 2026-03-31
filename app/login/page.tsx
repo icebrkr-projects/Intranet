@@ -6,6 +6,70 @@ import { useRouter } from "next/navigation";
 
 const SCRAPER_URL = "https://academia-scrapper.onrender.com/scrape";
 
+type PlannerEntry = {
+  date?: string;
+  day_order?: number | null;
+  is_holiday?: boolean;
+};
+
+type ScrapePayload = {
+  status?: string;
+  message?: string;
+  academic_planner?: Record<string, { entries?: PlannerEntry[] }>;
+  session_data?: unknown;
+};
+
+function getTodayKey() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function hasUsablePlannerForToday(payload: ScrapePayload | null | undefined) {
+  const planner = payload?.academic_planner;
+  if (!planner || typeof planner !== "object") {
+    return false;
+  }
+
+  const todayKey = getTodayKey();
+  const entries = Object.values(planner)
+    .flatMap((value) => (Array.isArray(value?.entries) ? value.entries : []))
+    .filter((entry): entry is PlannerEntry => Boolean(entry?.date));
+
+  if (entries.length === 0) {
+    return false;
+  }
+
+  return entries.some(
+    (entry) =>
+      entry.date === todayKey &&
+      (Boolean(entry.is_holiday) ||
+        (typeof entry.day_order === "number" && entry.day_order > 0)),
+  );
+}
+
+async function fetchScrapePayload(
+  netid: string,
+  password: string,
+  sessionData?: unknown,
+) {
+  const res = await fetch(SCRAPER_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      email: netid,
+      password,
+      session_data: sessionData ?? undefined,
+    }),
+  });
+
+  return (await res.json()) as ScrapePayload;
+}
+
 export default function LoginPage() {
   const [netid, setNetid] = useState("");
   const [password, setPassword] = useState("");
@@ -30,19 +94,21 @@ export default function LoginPage() {
 
       // 2️⃣ Always try to refresh from scraper so day order, holiday status,
       // attendance, timetable and planner data stay current for the session.
-      const res = await fetch(SCRAPER_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: netid,
-          password,
-          session_data: existingSessionData ?? undefined,
-        }),
-      });
+      let apiData = await fetchScrapePayload(
+        netid,
+        password,
+        existingSessionData ?? undefined,
+      );
 
-      const apiData = await res.json();
+      // Existing session reuse can return stale/incomplete planner data for old users.
+      // Retry once without session reuse so day-order/planner gets rebuilt fresh.
+      if (
+        apiData.status === "success" &&
+        !hasUsablePlannerForToday(apiData) &&
+        existingSessionData
+      ) {
+        apiData = await fetchScrapePayload(netid, password);
+      }
 
       if (apiData.status === "success") {
         if (user) {

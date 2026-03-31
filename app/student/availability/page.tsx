@@ -195,7 +195,8 @@ export default function AvailabilityPage() {
   const [saveMessage, setSaveMessage] = useState("");
   const [availabilityUsesJsonData, setAvailabilityUsesJsonData] = useState<boolean | null>(null);
   const [availabilityWriteShape, setAvailabilityWriteShape] = useState<AvailabilityWriteShape | null>(null);
-  const netid = useMemo(() => {
+  const [studentNetId, setStudentNetId] = useState("");
+  const registrationNumber = useMemo(() => {
     const parsed = getStoredStudentData();
     return parsed?.timetable?.student_info?.registration_number
       ? String(parsed.timetable.student_info.registration_number)
@@ -206,16 +207,55 @@ export default function AvailabilityPage() {
     let cancelled = false;
 
     async function loadSavedAvailability() {
-      if (!netid) {
+      if (!registrationNumber) {
         setLoadingSavedState(false);
         return;
       }
 
-      const { data, error } = await supabase
-        .from("availability")
-        .select("*")
-        .eq("netid", netid)
-        .maybeSingle();
+      const { data: studentRows, error: studentError } = await supabase
+        .from("students")
+        .select("netid, data");
+
+      if (!cancelled && !studentError) {
+        const matchingRow = ((studentRows ?? []) as Array<Record<string, unknown>>).find(
+          (row) =>
+            String(
+              (row.data as Record<string, unknown> | undefined)?.timetable?.student_info
+                ?.registration_number ??
+                (row.data as Record<string, unknown> | undefined)?.attendance?.student_info
+                  ?.registration_number ??
+                "",
+            ) === registrationNumber,
+        );
+
+        if (matchingRow?.netid) {
+          setStudentNetId(String(matchingRow.netid));
+        }
+      }
+
+      const identifierCandidates = [
+        registrationNumber,
+        studentNetId || undefined,
+      ].filter(Boolean) as string[];
+
+      let data = null;
+      let error = null;
+
+      for (const identifier of identifierCandidates) {
+        const result = await supabase
+          .from("availability")
+          .select("*")
+          .eq("netid", identifier)
+          .maybeSingle();
+
+        if (result.data) {
+          data = result.data;
+          error = result.error;
+          break;
+        }
+
+        error = result.error;
+      }
 
       if (cancelled) {
         return;
@@ -263,11 +303,11 @@ export default function AvailabilityPage() {
     return () => {
       cancelled = true;
     };
-  }, [netid]);
+  }, [registrationNumber, studentNetId]);
 
   // 🔥 save
   const handleSave = async () => {
-    if (!netid) return;
+    if (!registrationNumber) return;
 
     setSaveMessage("");
 
@@ -279,11 +319,27 @@ export default function AvailabilityPage() {
       customReason,
     };
 
-    const { data: existing } = await supabase
-      .from("availability")
-      .select("*")
-      .eq("netid", netid)
-      .maybeSingle();
+    const identifierCandidates = [
+      registrationNumber,
+      studentNetId || undefined,
+    ].filter(Boolean) as string[];
+
+    let existing: Record<string, unknown> | null = null;
+    let existingIdentifier = registrationNumber;
+
+    for (const identifier of identifierCandidates) {
+      const result = await supabase
+        .from("availability")
+        .select("*")
+        .eq("netid", identifier)
+        .maybeSingle();
+
+      if (result.data) {
+        existing = result.data as Record<string, unknown>;
+        existingIdentifier = identifier;
+        break;
+      }
+    }
     const inferredShape =
       inferAvailabilityWriteShape(
         (existing as Record<string, unknown> | null) ?? null,
@@ -304,7 +360,7 @@ export default function AvailabilityPage() {
         const result = await supabase
           .from("availability")
           .update(candidate)
-          .eq("netid", netid);
+          .eq("netid", existingIdentifier);
 
         if (!result.error) {
           setAvailabilityWriteShape(
@@ -331,7 +387,7 @@ export default function AvailabilityPage() {
       for (const candidate of writeCandidates) {
         const result = await supabase.from("availability").insert([
           {
-            netid,
+            netid: registrationNumber,
             ...candidate,
           },
         ]);
