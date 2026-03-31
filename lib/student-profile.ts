@@ -25,8 +25,8 @@ export function getDefaultStudentProfileRecord(
     github_url: "",
     linkedin_url: "",
     instagram_handle: "",
-    skills: ["Python", "TensorFlow", "React", "Node.js"],
-    primary_domain: "Artificial Intelligence",
+    skills: [],
+    primary_domain: "Tech & Dev",
     is_active: true,
   };
 }
@@ -45,11 +45,8 @@ export function profileRecordToMeta(
       linkedin: record.linkedin_url ?? "",
       instagram: record.instagram_handle ?? "",
     },
-    skills:
-      Array.isArray(record.skills) && record.skills.length > 0
-        ? record.skills
-        : ["Python", "TensorFlow", "React", "Node.js"],
-    primaryDomain: record.primary_domain ?? "Artificial Intelligence",
+    skills: Array.isArray(record.skills) ? record.skills : [],
+    primaryDomain: record.primary_domain ?? "Tech & Dev",
     isActive: record.is_active ?? true,
     updatedAt: record.updated_at,
   };

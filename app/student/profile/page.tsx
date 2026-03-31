@@ -23,18 +23,11 @@ import {
 } from "@/lib/student-data";
 
 const DOMAIN_OPTIONS = [
-  "Artificial Intelligence",
-  "Web Development",
-  "Data Science",
-  "Cybersecurity",
-];
-
-const SUGGESTED_SKILLS = [
-  "Cloud Computing",
-  "Docker",
-  "GraphQL",
-  "Figma",
-  "Agile Methodology",
+  "Tech & Dev",
+  "Marketing",
+  "HR",
+  "Design",
+  "Operations",
 ];
 
 const MAX_AVATAR_SIZE_BYTES = 2 * 1024 * 1024;
@@ -59,6 +52,7 @@ export default function StudentProfilePage() {
   const [statusMessage, setStatusMessage] = useState("");
   const [profile, setProfile] = useState<StudentProfileMeta | null>(null);
   const [registrationNumber, setRegistrationNumber] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -129,6 +123,7 @@ export default function StudentProfilePage() {
 
         if (mapped) {
           setProfile(mapped);
+          setIsEditing(!mapped.updatedAt);
         } else {
           setProfile((current) =>
             current ??
@@ -139,6 +134,7 @@ export default function StudentProfilePage() {
               ),
             ),
           );
+          setIsEditing(true);
         }
       }
 
@@ -273,6 +269,7 @@ export default function StudentProfilePage() {
     try {
       await persistProfile(profile);
       setStatusMessage("Profile changes saved.");
+      setIsEditing(false);
     } catch {
       setStatusMessage("Unable to save profile changes right now.");
     } finally {
@@ -334,28 +331,6 @@ export default function StudentProfilePage() {
     }
   }
 
-  async function handleDeactivate() {
-    if (!profile) {
-      return;
-    }
-
-    setSaving(true);
-    setStatusMessage("");
-
-    try {
-      const nextProfile = {
-        ...profile,
-        isActive: false,
-      };
-      await persistProfile(nextProfile);
-      setStatusMessage("Profile deactivated.");
-    } catch {
-      setStatusMessage("Unable to update profile status right now.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
   if (loading || !profile) {
     return (
       <section className="app-panel p-6 sm:p-8">
@@ -366,6 +341,24 @@ export default function StudentProfilePage() {
   }
 
   const avatarInitial = headerMeta.name.trim().charAt(0).toUpperCase() || "S";
+  const hasSavedProfile = Boolean(profile.updatedAt);
+
+  function renderConnectedProfileValue(
+    value: string,
+    prefix?: string,
+    emptyLabel = "Not added",
+  ) {
+    if (!value.trim()) {
+      return <p className="text-sm text-app-muted">{emptyLabel}</p>;
+    }
+
+    return (
+      <p className="text-sm font-medium text-brand-700">
+        {prefix}
+        {value}
+      </p>
+    );
+  }
 
   return (
     <>
@@ -395,15 +388,17 @@ export default function StudentProfilePage() {
                 onChange={handleAvatarSelected}
               />
 
-              <button
-                type="button"
-                className="absolute bottom-4 right-3 flex h-7 w-7 items-center justify-center rounded-full bg-brand-500 text-xs text-white shadow-[0_8px_16px_rgba(40,91,108,0.24)] disabled:opacity-60"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadingAvatar}
-                aria-label="Upload profile image"
-              >
-                {uploadingAvatar ? "…" : "✎"}
-              </button>
+              {isEditing ? (
+                <button
+                  type="button"
+                  className="absolute bottom-4 right-3 flex h-7 w-7 items-center justify-center rounded-full bg-brand-500 text-xs text-white shadow-[0_8px_16px_rgba(40,91,108,0.24)] disabled:opacity-60"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadingAvatar}
+                  aria-label="Upload profile image"
+                >
+                  {uploadingAvatar ? "…" : "✎"}
+                </button>
+              ) : null}
             </div>
 
             <div>
@@ -417,13 +412,25 @@ export default function StudentProfilePage() {
             </div>
           </div>
 
-          <button
-            className="btn-primary self-start disabled:opacity-60"
-            onClick={handleSave}
-            disabled={saving}
-          >
-            {saving ? "Saving..." : "Save Changes"}
-          </button>
+          {isEditing ? (
+            <button
+              className="btn-primary self-start disabled:opacity-60"
+              onClick={handleSave}
+              disabled={saving}
+            >
+              {saving ? "Saving..." : "Save Changes"}
+            </button>
+          ) : (
+            <button
+              className="btn-secondary self-start"
+              onClick={() => {
+                setIsEditing(true);
+                setStatusMessage("");
+              }}
+            >
+              Edit Details
+            </button>
+          )}
         </div>
 
         {statusMessage ? (
@@ -457,13 +464,19 @@ export default function StudentProfilePage() {
                 </span>
                 <div className="flex items-center rounded-[18px] border border-app-border bg-app-surface-strong px-4 py-3">
                   <span className="mr-2 text-sm text-[#9aafb9]">github.com/</span>
-                  <input
-                    className="w-full bg-transparent text-sm text-app-text outline-none"
-                    value={profile.connectedProfiles.github}
-                    onChange={(event) =>
-                      updateConnectedProfile("github", event.target.value)
-                    }
-                  />
+                  {isEditing ? (
+                    <input
+                      className="w-full bg-transparent text-sm text-app-text outline-none"
+                      value={profile.connectedProfiles.github}
+                      onChange={(event) =>
+                        updateConnectedProfile("github", event.target.value)
+                      }
+                    />
+                  ) : (
+                    <div className="w-full">
+                      {renderConnectedProfileValue(profile.connectedProfiles.github)}
+                    </div>
+                  )}
                 </div>
               </label>
 
@@ -475,13 +488,19 @@ export default function StudentProfilePage() {
                   <span className="mr-2 text-sm text-[#9aafb9]">
                     linkedin.com/in/
                   </span>
-                  <input
-                    className="w-full bg-transparent text-sm text-app-text outline-none"
-                    value={profile.connectedProfiles.linkedin}
-                    onChange={(event) =>
-                      updateConnectedProfile("linkedin", event.target.value)
-                    }
-                  />
+                  {isEditing ? (
+                    <input
+                      className="w-full bg-transparent text-sm text-app-text outline-none"
+                      value={profile.connectedProfiles.linkedin}
+                      onChange={(event) =>
+                        updateConnectedProfile("linkedin", event.target.value)
+                      }
+                    />
+                  ) : (
+                    <div className="w-full">
+                      {renderConnectedProfileValue(profile.connectedProfiles.linkedin)}
+                    </div>
+                  )}
                 </div>
               </label>
 
@@ -491,13 +510,19 @@ export default function StudentProfilePage() {
                 </span>
                 <div className="flex items-center rounded-[18px] border border-app-border bg-app-surface-strong px-4 py-3">
                   <span className="mr-2 text-sm text-[#9aafb9]">@</span>
-                  <input
-                    className="w-full bg-transparent text-sm text-app-text outline-none"
-                    value={profile.connectedProfiles.instagram}
-                    onChange={(event) =>
-                      updateConnectedProfile("instagram", event.target.value)
-                    }
-                  />
+                  {isEditing ? (
+                    <input
+                      className="w-full bg-transparent text-sm text-app-text outline-none"
+                      value={profile.connectedProfiles.instagram}
+                      onChange={(event) =>
+                        updateConnectedProfile("instagram", event.target.value)
+                      }
+                    />
+                  ) : (
+                    <div className="w-full">
+                      {renderConnectedProfileValue(profile.connectedProfiles.instagram)}
+                    </div>
+                  )}
                 </div>
               </label>
             </div>
@@ -519,26 +544,37 @@ export default function StudentProfilePage() {
             </div>
 
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              {DOMAIN_OPTIONS.map((domain) => (
-                <button
-                  key={domain}
-                  className={`domain-pill ${
-                    profile.primaryDomain === domain ? "is-active" : ""
-                  }`}
-                  onClick={() =>
-                    setProfile((current) =>
-                      current
-                        ? {
-                            ...current,
-                            primaryDomain: domain,
-                          }
-                        : current,
-                    )
-                  }
-                >
-                  {domain}
-                </button>
-              ))}
+              {DOMAIN_OPTIONS.map((domain) =>
+                isEditing ? (
+                  <button
+                    key={domain}
+                    className={`domain-pill ${
+                      profile.primaryDomain === domain ? "is-active" : ""
+                    }`}
+                    onClick={() =>
+                      setProfile((current) =>
+                        current
+                          ? {
+                              ...current,
+                              primaryDomain: domain,
+                            }
+                          : current,
+                      )
+                    }
+                  >
+                    {domain}
+                  </button>
+                ) : (
+                  <div
+                    key={domain}
+                    className={`domain-pill ${
+                      profile.primaryDomain === domain ? "is-active" : ""
+                    } ${profile.primaryDomain !== domain ? "opacity-50" : ""}`}
+                  >
+                    {domain}
+                  </div>
+                ),
+              )}
             </div>
           </article>
 
@@ -558,7 +594,7 @@ export default function StudentProfilePage() {
               </span>
               <div>
                 <h2 className="text-xl font-semibold tracking-tight text-brand-700">
-                  Technical Skills
+                  Skills
                 </h2>
                 <p className="section-copy text-sm">
                   Add tags to showcase your expertise. These help other students
@@ -567,59 +603,48 @@ export default function StudentProfilePage() {
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-2.5">
-              {profile.skills.map((skill) => (
-                <button
-                  key={skill}
-                  className="skill-tag"
-                  onClick={() => removeSkill(skill)}
-                >
-                  {skill}
-                  <span className="text-[0.7rem] text-[#7b919c]">×</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-5">
-              <input
-                className="input-field"
-                placeholder="Type a skill and press enter..."
-                value={skillDraft}
-                onChange={(event) => setSkillDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    addSkill(skillDraft);
-                  }
-                }}
-              />
-            </div>
-
-            <div className="mt-8 border-t border-app-border pt-6">
-              <p className="muted-label">Suggested</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-              {SUGGESTED_SKILLS.map((skill) => (
-                <button
-                  key={skill}
-                  className="chip"
-                  onClick={() => addSkill(skill)}
-                >
-                  {skill}
-                </button>
-              ))}
+            {profile.skills.length > 0 ? (
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                {profile.skills.map((skill) =>
+                  isEditing ? (
+                    <button
+                      key={skill}
+                      className="skill-tag"
+                      onClick={() => removeSkill(skill)}
+                    >
+                      {skill}
+                      <span className="text-[0.7rem] text-[#7b919c]">×</span>
+                    </button>
+                  ) : (
+                    <div key={skill} className="skill-tag">
+                      {skill}
+                    </div>
+                  ),
+                )}
               </div>
-            </div>
-          </article>
+            ) : (
+              <p className="mt-6 text-sm text-app-muted">
+                {hasSavedProfile ? "No skills added yet." : "Add your skills to complete the profile."}
+              </p>
+            )}
 
-          <div className="flex justify-end px-1">
-            <button
-              className="text-sm font-semibold text-[#d35e56]"
-              onClick={handleDeactivate}
-              disabled={saving || !profile.isActive}
-            >
-              {profile.isActive ? "Deactivate Profile" : "Profile Deactivated"}
-            </button>
-          </div>
+            {isEditing ? (
+              <div className="mt-5">
+                <input
+                  className="input-field"
+                  placeholder="Type a skill and press enter..."
+                  value={skillDraft}
+                  onChange={(event) => setSkillDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      addSkill(skillDraft);
+                    }
+                  }}
+                />
+              </div>
+            ) : null}
+          </article>
         </div>
       </section>
     </>

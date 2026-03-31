@@ -20,8 +20,8 @@ const DEFAULT_PROFILE_META: StudentProfileMeta = {
     linkedin: "",
     instagram: "",
   },
-  skills: ["Python", "TensorFlow", "React", "Node.js"],
-  primaryDomain: "Artificial Intelligence",
+  skills: [],
+  primaryDomain: "Tech & Dev",
   isActive: true,
 };
 
@@ -136,10 +136,7 @@ export function getStudentProfileMeta(
         stored?.connectedProfiles?.instagram ??
         DEFAULT_PROFILE_META.connectedProfiles.instagram,
     },
-    skills:
-      Array.isArray(stored?.skills) && stored.skills.length > 0
-        ? stored.skills
-        : DEFAULT_PROFILE_META.skills,
+    skills: Array.isArray(stored?.skills) ? stored.skills : DEFAULT_PROFILE_META.skills,
     primaryDomain: stored?.primaryDomain ?? DEFAULT_PROFILE_META.primaryDomain,
     isActive: stored?.isActive ?? DEFAULT_PROFILE_META.isActive,
     updatedAt: stored?.updatedAt,
