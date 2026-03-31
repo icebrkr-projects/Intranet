@@ -3,7 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { normalizeAvailabilityRecord } from "@/lib/availability";
 import { supabase } from "@/lib/supabase";
-import { getStoredStudentData } from "@/lib/student-data";
+import {
+  getStoredStudentData,
+  getStudentRegistrationNumber,
+  type StudentDataBlob,
+} from "@/lib/student-data";
 
 const GUIDELINES = [
   'Profiles marked as Unavailable will not appear in the "Search for Tutors" directory.',
@@ -242,15 +246,10 @@ export default function AvailabilityPage() {
         .select("netid, data");
 
       if (!cancelled && !studentError) {
-        const matchingRow = ((studentRows ?? []) as Array<Record<string, unknown>>).find(
-          (row) =>
-            String(
-              (row.data as Record<string, unknown> | undefined)?.timetable?.student_info
-                ?.registration_number ??
-                (row.data as Record<string, unknown> | undefined)?.attendance?.student_info
-                  ?.registration_number ??
-                "",
-            ) === registrationNumber,
+        const matchingRow = (
+          (studentRows ?? []) as Array<{ netid?: string; data?: StudentDataBlob }>
+        ).find(
+          (row) => getStudentRegistrationNumber(row.data) === registrationNumber,
         );
 
         if (matchingRow?.netid) {
