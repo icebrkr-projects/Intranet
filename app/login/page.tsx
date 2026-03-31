@@ -16,7 +16,16 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // 🔥 STEP 1: Always try API FIRST
+      // 🔥 ADMIN LOGIN (BYPASS EVERYTHING)
+      if (netid === "admin@icebrkr.com" && password === "12345678") {
+        document.cookie = "loggedIn=true; path=/";
+        document.cookie = "role=admin; path=/";
+
+        router.push("/admin");
+        return;
+      }
+
+      // 🔥 STEP 1: TRY API FIRST
       let apiData = null;
       let apiSuccess = false;
 
@@ -41,22 +50,21 @@ export default function LoginPage() {
           apiSuccess = true;
         }
       } catch (err) {
-        console.log("API failed, will fallback to DB");
+        console.log("API failed → fallback to DB");
       }
 
-      // 🔥 STEP 2: GET EXISTING USER FROM DB
+      // 🔥 STEP 2: GET USER FROM DB
       const { data: user } = await supabase
         .from("students")
         .select("*")
         .eq("netid", netid)
         .maybeSingle();
 
-      // 🔥 CASE 1: API SUCCESS → UPDATE DB + USE NEW DATA
+      // 🔥 CASE 1: API SUCCESS
       if (apiSuccess && apiData) {
-        console.log("Using fresh API data");
+        console.log("Using API data");
 
         if (user) {
-          // update existing user
           await supabase
             .from("students")
             .update({
@@ -65,7 +73,6 @@ export default function LoginPage() {
             })
             .eq("netid", netid);
         } else {
-          // insert new user
           await supabase.from("students").insert([
             {
               netid,
@@ -75,29 +82,30 @@ export default function LoginPage() {
           ]);
         }
 
-        // save locally
         localStorage.setItem("studentData", JSON.stringify(apiData));
 
         document.cookie = "loggedIn=true; path=/";
+        document.cookie = "role=student; path=/";
 
-        router.push("/student/timetable");
+        router.push("/student");
         return;
       }
 
-      // 🔥 CASE 2: API FAILED → FALLBACK TO DB
+      // 🔥 CASE 2: API FAIL → DB FALLBACK
       if (user) {
-        console.log("Using fallback DB data");
+        console.log("Using DB fallback");
 
         localStorage.setItem("studentData", JSON.stringify(user.data));
 
         document.cookie = "loggedIn=true; path=/";
+        document.cookie = "role=student; path=/";
 
-        router.push("/student/timetable");
+        router.push("/student");
         return;
       }
 
-      // 🔥 CASE 3: BOTH FAILED
-      alert("Unable to login. Please check credentials or try again later.");
+      // 🔥 CASE 3: FAIL
+      alert("Invalid credentials or server issue");
 
     } catch (err) {
       console.error(err);
@@ -110,13 +118,11 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
       <div className="w-full max-w-md bg-white shadow-lg rounded-2xl p-6">
-        
         <h1 className="text-2xl font-bold text-center mb-6">
           Student Login
         </h1>
 
         <form onSubmit={handleLogin} className="space-y-4">
-          
           <input
             type="text"
             placeholder="NetID / Email"
@@ -142,7 +148,6 @@ export default function LoginPage() {
           >
             {loading ? "Logging in..." : "Login"}
           </button>
-
         </form>
       </div>
     </div>
