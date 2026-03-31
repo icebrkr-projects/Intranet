@@ -129,7 +129,7 @@ function getStudentBreakdown(
     year: getStudentYearLabel(student.data),
     status: summary.label,
     reason: summary.reason,
-    tone: summary.status,
+    tone: summary.status as "available" | "busy",
     availability,
   };
 }

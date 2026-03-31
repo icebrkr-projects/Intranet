@@ -2,13 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import type { StudentRow } from "@/lib/availability";
 import StudentCard from "@/components/StudentCard";
-
-type StudentRow = {
-  id: string;
-  netid: string;
-  data: Record<string, unknown>;
-};
 
 export default function DirectoryPage() {
   const [students, setStudents] = useState<StudentRow[]>([]);

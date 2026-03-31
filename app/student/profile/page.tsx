@@ -33,11 +33,9 @@ const DOMAIN_OPTIONS = [
 const MAX_AVATAR_SIZE_BYTES = 2 * 1024 * 1024;
 const MAX_AVATAR_SIZE_LABEL = "2MB";
 
-type StudentRow = {
-  id: string;
-  netid?: string;
-  data: Record<string, unknown>;
-};
+import type { StudentRow } from "@/lib/availability";
+
+type StudentProfileRow = StudentRow;
 
 export default function StudentProfilePage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
