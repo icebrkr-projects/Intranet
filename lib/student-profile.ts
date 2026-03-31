@@ -26,7 +26,7 @@ export function getDefaultStudentProfileRecord(
     linkedin_url: "",
     instagram_handle: "",
     skills: [],
-    primary_domain: "Icebreaker Tech and Dev Design Team",
+    primary_domain: "Tech and Dev Team",
     is_active: true,
   };
 }
@@ -46,8 +46,7 @@ export function profileRecordToMeta(
       instagram: record.instagram_handle ?? "",
     },
     skills: Array.isArray(record.skills) ? record.skills : [],
-    primaryDomain:
-      record.primary_domain ?? "Icebreaker Tech and Dev Design Team",
+    primaryDomain: record.primary_domain ?? "Tech and Dev Team",
     isActive: record.is_active ?? true,
     updatedAt: record.updated_at,
   };

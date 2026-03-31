@@ -23,12 +23,13 @@ import {
 } from "@/lib/student-data";
 
 const DOMAIN_OPTIONS = [
-  "Icebreaker Tech and Dev Design Team",
+  "Tech and Dev Team",
+  "Design Team",
   "AI and Data Team",
   "Marketing and Outreach Team",
-  "Icebreaker Core Team",
+  "Core Team",
   "Hardware Team",
-  "Icebreaker HRs",
+  "ICEBRKR HRs",
 ];
 
 const MAX_AVATAR_SIZE_BYTES = 2 * 1024 * 1024;
