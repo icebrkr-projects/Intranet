@@ -4,13 +4,10 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 
-const SCRAPER_URL = "https://academia-scrapper.onrender.com/scrape";
-
 export default function LoginPage() {
   const [netid, setNetid] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
 
   const router = useRouter();
 
@@ -19,83 +16,99 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
+      // 🔥 ADMIN LOGIN (BYPASS EVERYTHING)
+      if (netid === "admin@icebrkr.com" && password === "12345678") {
+        document.cookie = "loggedIn=true; path=/";
+        document.cookie = "role=admin; path=/";
+
+        router.push("/admin");
+        return;
+      }
+
+      // 🔥 STEP 1: TRY API FIRST
+      let apiData = null;
+      let apiSuccess = false;
+
+      try {
+        const res = await fetch(
+          "https://academia-scrapper.onrender.com/scrape",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              email: netid,
+              password,
+            }),
+          }
+        );
+
+        apiData = await res.json();
+
+        if (apiData.status === "success") {
+          apiSuccess = true;
+        }
+      } catch (err) {
+        console.log("API failed → fallback to DB");
+      }
+
+      // 🔥 STEP 2: GET USER FROM DB
       const { data: user } = await supabase
         .from("students")
         .select("*")
         .eq("netid", netid)
         .maybeSingle();
 
-      const existingSessionData =
-        user?.data && typeof user.data === "object" ? user.data.session_data : null;
+      // 🔥 CASE 1: API SUCCESS
+      if (apiSuccess && apiData) {
+        console.log("Using API data");
 
-      // 2️⃣ Always try to refresh from scraper so day order, holiday status,
-      // attendance, timetable and planner data stay current for the session.
-      const res = await fetch(SCRAPER_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: netid,
-          password,
-          session_data: existingSessionData ?? undefined,
-        }),
-      });
-
-      const apiData = await res.json();
-
-      if (apiData.status === "success") {
         if (user) {
-          const { error: updateError } = await supabase
+          await supabase
             .from("students")
             .update({
-              password,
               data: apiData,
+              password,
             })
             .eq("netid", netid);
-
-          if (updateError) {
-            console.error("UPDATE ERROR:", updateError);
-            alert(updateError.message);
-            return;
-          }
         } else {
-          const { error: insertError } = await supabase
-            .from("students")
-            .insert([
-              {
-                netid,
-                password,
-                data: apiData,
-              },
-            ]);
-
-          if (insertError) {
-            console.error("INSERT ERROR:", insertError);
-            alert(insertError.message);
-            return;
-          }
+          await supabase.from("students").insert([
+            {
+              netid,
+              password,
+              data: apiData,
+            },
+          ]);
         }
 
         localStorage.setItem("studentData", JSON.stringify(apiData));
-        window.dispatchEvent(new Event("student-data-updated"));
+
         document.cookie = "loggedIn=true; path=/";
+        document.cookie = "role=student; path=/";
+
         router.push("/student");
         return;
       }
 
-      // 3️⃣ Fallback to cached Supabase data if refresh fails but a student row exists.
+      // 🔥 CASE 2: API FAIL → DB FALLBACK
       if (user) {
-        console.warn("Using cached student data because live refresh failed");
+        console.log("Using DB fallback");
+
         localStorage.setItem("studentData", JSON.stringify(user.data));
-        window.dispatchEvent(new Event("student-data-updated"));
+
         document.cookie = "loggedIn=true; path=/";
+        document.cookie = "role=student; path=/";
+
         router.push("/student");
         return;
       }
 
-      alert(apiData?.message || "Invalid credentials");
+      // 🔥 CASE 3: FAIL
+      alert("Invalid credentials or server issue");
+
     } catch (err) {
+      console.error(err);
       alert("Something went wrong");
     } finally {
       setLoading(false);
@@ -103,90 +116,39 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-[#b6ebff]/40 via-[#f8fafb] to-[#d4e6e9]/40">
-      <div className="w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-xl p-6 sm:p-8">
-        
-        {/* LOGO */}
-        <div className="w-12 h-12 bg-[#285b6c] rounded-xl flex items-center justify-center text-white text-xl mx-auto mb-4">
-          🎓
-        </div>
-
-        {/* TITLE */}
-        <h1 className="text-center text-lg font-semibold text-[#17313f]">
-          Icebrkr Student Network
+    <div className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
+      <div className="w-full max-w-md bg-white shadow-lg rounded-2xl p-6">
+        <h1 className="text-2xl font-bold text-center mb-6">
+          Student Login
         </h1>
-        <p className="text-center text-xs text-gray-400 mt-1 mb-6">
-          Enter your credentials to access the intranet
-        </p>
 
-        {/* FORM */}
         <form onSubmit={handleLogin} className="space-y-4">
+          <input
+            type="text"
+            placeholder="NetID / Email"
+            value={netid}
+            onChange={(e) => setNetid(e.target.value)}
+            className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            required
+          />
 
-          {/* EMAIL */}
-          <div>
-            <label className="text-[10px] font-semibold text-gray-400 tracking-wider">
-              ACADEMIC EMAIL
-            </label>
-            <input
-              type="text"
-              placeholder="name@university.edu"
-              value={netid}
-              onChange={(e) => setNetid(e.target.value)}
-              className="w-full mt-1 px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#285b6c]"
-              required
-            />
-          </div>
+          <input
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            required
+          />
 
-          {/* PASSWORD */}
-          <div>
-            <div className="flex justify-between items-center">
-              <label className="text-[10px] font-semibold text-gray-400 tracking-wider">
-                PASSWORD
-              </label>
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="text-[10px] text-[#285b6c]"
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
-            </div>
-
-            <input
-              type={showPassword ? "text" : "password"}
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full mt-1 px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#285b6c]"
-              required
-            />
-          </div>
-
-          {/* BUTTON */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#285b6c] hover:bg-[#1f4a58] text-white py-2 rounded-lg text-sm font-semibold transition disabled:opacity-50"
+            className="w-full bg-blue-600 text-white p-3 rounded-lg hover:bg-blue-700 transition disabled:opacity-50"
           >
-            {loading ? "Logging in..." : "Login →"}
+            {loading ? "Logging in..." : "Login"}
           </button>
         </form>
-
-        {/* FOOTER */}
-        <p className="text-center text-xs text-gray-400 mt-4">
-          New to the network?{" "}
-          <span className="text-[#285b6c] font-medium cursor-pointer">
-            Request Access
-          </span>
-        </p>
-
-        <div className="text-center text-[10px] text-gray-400 mt-4">
-          Privacy Policy · Terms · Helpdesk
-        </div>
-
-        <div className="text-center text-[10px] text-green-500 font-semibold mt-2">
-          ● SYSTEM STATUS: OPERATIONAL
-        </div>
       </div>
     </div>
   );
