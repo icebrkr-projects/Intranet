@@ -1,9 +1,8 @@
 "use client";
-
+import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
-import Link from "next/link";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type AvailStatus = "available" | "not_available" | "manual_unavailable";
@@ -121,10 +120,6 @@ const CSS = `
     0%,100% { box-shadow:0 0 0 0 rgba(39,189,102,0.45); }
     50%      { box-shadow:0 0 0 6px rgba(39,189,102,0); }
   }
-  @keyframes spShimmer {
-    0%   { background-position:-400px 0; }
-    100% { background-position:400px 0; }
-  }
   @keyframes spSpin {
     to { transform: rotate(360deg); }
   }
@@ -133,46 +128,11 @@ const CSS = `
   .sp-card { animation: spFadeUp 0.4s ease both; }
   .sp-pulse { animation: spPulse 2s infinite; border-radius:50%; }
 
-  .sp-action-btn {
-    transition: transform 0.15s, box-shadow 0.15s;
-  }
-  .sp-action-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(21,67,91,0.14);
-  }
-
-  .sp-edit-field {
-    width: 100%;
-    border: 1.5px solid #dbe7eb;
-    border-radius: 10px;
-    padding: 9px 12px;
-    font-family: 'Lexend', sans-serif;
-    font-size: 13px;
-    color: #17313f;
-    background: #f8fbfc;
-    outline: none;
-    transition: border 0.15s, box-shadow 0.15s;
-  }
-  .sp-edit-field:focus {
-    border-color: #285b6c;
-    box-shadow: 0 0 0 3px rgba(40,91,108,0.1);
-    background: #fff;
-  }
-
   .sp-snapshot-row {
     transition: background 0.12s;
   }
   .sp-snapshot-row:hover {
     background: rgba(40,91,108,0.03) !important;
-  }
-
-  .sp-quick-btn {
-    transition: all 0.15s;
-    cursor: pointer;
-  }
-  .sp-quick-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(21,67,91,0.12) !important;
   }
 
   .sp-toast {
@@ -193,20 +153,77 @@ const CSS = `
     white-space: nowrap;
   }
 
-  /* Responsive */
-  @media (max-width: 1024px) {
-    .sp-two-col { grid-template-columns: 1fr !important; }
-    .sp-hero-inner { flex-direction: column !important; gap: 16px !important; }
-    .sp-advisor-row { flex-direction: column !important; }
+  /* ── Hero responsive ── */
+  .sp-hero-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    position: relative;
   }
+  .sp-hero-stats {
+    display: flex;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
   @media (max-width: 600px) {
-    .sp-info-grid { grid-template-columns: 1fr !important; }
-    .sp-quick-grid { grid-template-columns: 1fr 1fr !important; }
-    .sp-hero { padding: 18px !important; border-radius: 14px !important; }
-    .sp-card { border-radius: 14px !important; }
+    .sp-hero-inner {
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 16px !important;
+    }
+    .sp-hero-stats {
+      width: 100%;
+      justify-content: flex-start;
+    }
+    .sp-hero-stats > div {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .sp-hero { padding: 20px !important; border-radius: 16px !important; }
+    .sp-hero-avatar-row {
+      flex-direction: row !important;
+      align-items: center !important;
+    }
+  }
+
+  /* ── Two-column layout ── */
+  .sp-two-col {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .sp-two-col {
+      grid-template-columns: 1fr !important;
+    }
+  }
+
+  /* ── Info grid ── */
+  .sp-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 500px) {
+    .sp-info-grid {
+      grid-template-columns: 1fr !important;
+    }
     .sp-snapshot-meta { display: none !important; }
-    .sp-hero-stats { flex-wrap: wrap !important; gap: 8px !important; }
-    .sp-hero-stats > div { flex: 1 1 70px !important; padding: 10px 10px !important; }
+    .sp-card { border-radius: 14px !important; }
+  }
+
+  /* ── Advisor row ── */
+  .sp-advisor-row {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 400px) {
+    .sp-advisor-row { flex-direction: column !important; }
   }
 `;
 
@@ -219,11 +236,11 @@ function Toast({ msg }: { msg: string }) {
 export default function StudentDashboardPage() {
   const { user } = useAuth();
 
-  const [dbData, setDbData]           = useState<any>(null);
-  const [availData, setAvailData]     = useState<any>(null);
-  const [loading, setLoading]         = useState(true);
-  const [toast, setToast]             = useState<string | null>(null);
-  const [now, setNow]                 = useState(new Date());
+  const [dbData, setDbData]       = useState<any>(null);
+  const [availData, setAvailData] = useState<any>(null);
+  const [loading, setLoading]     = useState(true);
+  const [toast, setToast]         = useState<string | null>(null);
+  const [now, setNow]             = useState(new Date());
 
   // tick every minute to keep snapshot live
   useEffect(() => {
@@ -239,9 +256,10 @@ export default function StudentDashboardPage() {
   // ── Fetch student + availability ──────────────────────────────────────────
   useEffect(() => {
     async function load() {
-      const netid = user?.timetable?.student_info?.registration_number
-        || user?.attendance?.student_info?.registration_number
-        || user?.netid;
+      const netid =
+        user?.timetable?.student_info?.registration_number ||
+        user?.attendance?.student_info?.registration_number ||
+        user?.netid;
       if (!netid) { setLoading(false); return; }
 
       const [{ data: stud }, { data: av }] = await Promise.all([
@@ -258,18 +276,17 @@ export default function StudentDashboardPage() {
   const data = dbData?.data ?? user;
 
   // ── Derived student fields ────────────────────────────────────────────────
-  const name        = s(dig(data, "timetable.student_info.name") || dig(data, "attendance.student_info.name"));
-  const regNo       = s(dig(data, "timetable.student_info.registration_number") || dig(data, "attendance.student_info.registration_number"));
-  const dept        = s(dig(data, "timetable.student_info.department") || dig(data, "attendance.student_info.department"));
-  const program     = s(dig(data, "timetable.student_info.program") || dig(data, "attendance.student_info.program"));
-  const semester    = s(dig(data, "timetable.student_info.semester") || dig(data, "attendance.student_info.semester"));
-  const batch       = s(dig(data, "timetable.student_info.batch"));
-  const mobile      = s(dig(data, "timetable.student_info.mobile"));
-  const spec        = s(dig(data, "attendance.student_info.specialization"));
-  const enrollSt    = dig(data, "attendance.student_info.enrollment_status");
-  const isVerified  = enrollSt === "true" || enrollSt === true;
-  const credits     = s(dig(data, "timetable.total_credits"));
-  const overallAtt  = dig(data, "attendance.attendance.overall_attendance");
+  const name       = s(dig(data, "timetable.student_info.name")                  || dig(data, "attendance.student_info.name"));
+  const regNo      = s(dig(data, "timetable.student_info.registration_number")   || dig(data, "attendance.student_info.registration_number"));
+  const dept       = s(dig(data, "timetable.student_info.department")            || dig(data, "attendance.student_info.department"));
+  const program    = s(dig(data, "timetable.student_info.program")               || dig(data, "attendance.student_info.program"));
+  const semester   = s(dig(data, "timetable.student_info.semester")              || dig(data, "attendance.student_info.semester"));
+  const batch      = s(dig(data, "timetable.student_info.batch"));
+  const mobile     = s(dig(data, "timetable.student_info.mobile"));
+  const spec       = s(dig(data, "attendance.student_info.specialization"));
+  const enrollSt   = dig(data, "attendance.student_info.enrollment_status");
+  const isVerified = enrollSt === "true" || enrollSt === true;
+  const overallAtt = dig(data, "attendance.attendance.overall_attendance");
 
   const faRaw   = dig(data, "timetable.advisors.faculty_advisor");
   const faName  = s(faRaw?.name || faRaw);
@@ -280,15 +297,14 @@ export default function StudentDashboardPage() {
   const aaName  = s(aaRaw?.name || aaRaw);
   const aaEmail = s(aaRaw?.email);
 
-  const courses: any[] = dig(data, "timetable.courses") || [];
-  const dayOrder = Number(dig(data, "attendance.day_order") || 0);
+  const courses: any[]  = dig(data, "timetable.courses") || [];
+  const dayOrder        = Number(dig(data, "attendance.day_order") || 0);
 
   // ── Availability logic ────────────────────────────────────────────────────
   const avail: AvailStatus = useMemo(() => {
-    // Manual override takes priority
     if (availData?.status === "not_available") {
       const today = new Date();
-      const end = availData.endDate ? new Date(availData.endDate) : null;
+      const end   = availData.endDate ? new Date(availData.endDate) : null;
       if (!end || today <= end) return "manual_unavailable";
     }
     return computeTimetableAvail(data);
@@ -307,20 +323,17 @@ export default function StudentDashboardPage() {
   // ── Today's schedule ──────────────────────────────────────────────────────
   const todaySchedule = useMemo(() => {
     if (!dayOrder || !courses.length) return [];
-    const grid = batch === "2" ? BATCH2_GRID : BATCH1_GRID;
+    const grid    = batch === "2" ? BATCH2_GRID : BATCH1_GRID;
     const dayGrid = grid[dayOrder];
     if (!dayGrid) return [];
 
     const result: { period: typeof PERIODS[0]; course: any; state: "past"|"ongoing"|"upcoming" }[] = [];
     for (const p of PERIODS) {
-      const slot = dayGrid[p.period];
+      const slot   = dayGrid[p.period];
       if (!slot) continue;
       const course = courses.find((c: any) => slotMatch(c.slot ?? "", slot));
-      if (course) {
-        result.push({ period: p, course, state: periodState(p) });
-      }
+      if (course) result.push({ period: p, course, state: periodState(p) });
     }
-    // dedupe by course_code + start time
     const seen = new Set<string>();
     return result.filter(r => {
       const key = `${r.course.course_code}-${r.period.start}`;
@@ -330,9 +343,7 @@ export default function StudentDashboardPage() {
     });
   }, [courses, dayOrder, batch, now]);
 
-
-
-  const firstInit = name.split(" ").slice(0,2).map((w:string) => w[0]?.toUpperCase() ?? "").join("");
+  const firstInit = name.split(" ").slice(0, 2).map((w: string) => w[0]?.toUpperCase() ?? "").join("");
 
   if (loading) {
     return (
@@ -366,9 +377,9 @@ export default function StudentDashboardPage() {
           <div style={{ position:"absolute", top:-40, right:-40, width:220, height:220, borderRadius:"50%", background:"rgba(255,255,255,0.04)", pointerEvents:"none" }} />
           <div style={{ position:"absolute", bottom:-60, right:80, width:160, height:160, borderRadius:"50%", background:"rgba(255,255,255,0.03)", pointerEvents:"none" }} />
 
-          <div className="sp-hero-inner" style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:20, position:"relative" }}>
-            <div style={{ display:"flex", alignItems:"center", gap:20, minWidth:0 }}>
-              {/* Avatar */}
+          <div className="sp-hero-inner">
+            {/* Avatar + name row */}
+            <div className="sp-hero-avatar-row" style={{ display:"flex", alignItems:"center", gap:20, minWidth:0 }}>
               <div style={{
                 width:72, height:72, borderRadius:"50%", flexShrink:0,
                 background:"linear-gradient(135deg,#3a8fa8,#49a6d9)",
@@ -380,13 +391,12 @@ export default function StudentDashboardPage() {
                 {firstInit}
               </div>
               <div>
-                {/* Availability badge */}
-                <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:6 }}>
+                {/* Availability + Verified badges */}
+                <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:6, flexWrap:"wrap" }}>
                   <span style={{
                     display:"inline-flex", alignItems:"center", gap:5,
                     padding:"3px 10px", borderRadius:999,
-                    background: availBg,
-                    color: availColor,
+                    background: availBg, color: availColor,
                     fontSize:11, fontWeight:700, letterSpacing:"0.04em",
                   }}>
                     <span className={avail==="available" ? "sp-pulse" : ""} style={{ width:6, height:6, borderRadius:"50%", background:availColor }} />
@@ -408,12 +418,11 @@ export default function StudentDashboardPage() {
               </div>
             </div>
 
-            {/* Right stats */}
-            <div className="sp-hero-stats" style={{ display:"flex", gap:12, flexShrink:0 }}>
+            {/* Stats row — always below name on mobile due to flex-col */}
+            <div className="sp-hero-stats">
               {[
-                
                 { label:"Attendance", value: overallAtt ? `${Number(overallAtt).toFixed(0)}%` : "—" },
-                { label:"Semester", value: semester !== "—" ? `Sem ${semester}` : "—" },
+                { label:"Semester",   value: semester !== "—" ? `Sem ${semester}` : "—" },
               ].map(st => (
                 <div key={st.label} style={{ textAlign:"center", padding:"12px 18px", background:"rgba(255,255,255,0.08)", borderRadius:14, border:"1px solid rgba(255,255,255,0.1)" }}>
                   <p style={{ margin:0, fontSize:22, fontWeight:800, color:"#fff", letterSpacing:"-0.04em" }}>{st.value}</p>
@@ -425,7 +434,7 @@ export default function StudentDashboardPage() {
         </div>
 
         {/* ── Two-column layout ─────────────────────────────────────────── */}
-        <div className="sp-two-col" style={{ display:"grid", gridTemplateColumns:"1fr 380px", gap:20, alignItems:"start" }}>
+        <div className="sp-two-col">
 
           {/* LEFT COLUMN */}
           <div style={{ display:"flex", flexDirection:"column", gap:20 }}>
@@ -435,19 +444,17 @@ export default function StudentDashboardPage() {
               className="sp-card"
               style={{ background:"#fff", borderRadius:20, border:"1px solid #e4edf1", boxShadow:"0 8px 28px rgba(21,67,91,0.07)", overflow:"hidden", animationDelay:"0.06s" }}
             >
-              {/* Card header */}
               <div style={{ padding:"18px 22px 0" }}>
                 <p style={{ margin:0, fontSize:9, fontWeight:800, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.15em" }}>Student Information</p>
                 <h2 style={{ margin:"3px 0 0", fontSize:15, fontWeight:800, color:"#17313f" }}>Your Profile</h2>
               </div>
 
               <div style={{ padding:"16px 22px 22px" }}>
-                <div className="sp-info-grid" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
+                <div className="sp-info-grid">
                   {[
                     { label:"Full Name",           value: name },
                     { label:"Registration Number", value: regNo },
                     { label:"Department",          value: dept },
-
                     { label:"Program",             value: program },
                     { label:"Semester",            value: semester !== "—" ? `Semester ${semester}` : "—" },
                     { label:"Batch",               value: batch },
@@ -468,12 +475,16 @@ export default function StudentDashboardPage() {
               className="sp-card"
               style={{ background:"#fff", borderRadius:20, border:"1px solid #e4edf1", boxShadow:"0 8px 28px rgba(21,67,91,0.07)", overflow:"hidden", animationDelay:"0.12s" }}
             >
-              <div style={{ padding:"18px 22px 0", display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+              <div style={{ padding:"18px 22px 0", display:"flex", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:8 }}>
                 <div>
                   <p style={{ margin:0, fontSize:9, fontWeight:800, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.15em" }}>Live Schedule</p>
                   <h2 style={{ margin:"3px 0 0", fontSize:15, fontWeight:800, color:"#17313f" }}>
                     Current Week Snapshot
-                    {dayOrder > 0 && <span style={{ marginLeft:8, fontSize:11, fontWeight:600, color:"#285b6c", background:"rgba(40,91,108,0.08)", borderRadius:999, padding:"2px 9px" }}>Day Order {dayOrder}</span>}
+                    {dayOrder > 0 && (
+                      <span style={{ marginLeft:8, fontSize:11, fontWeight:600, color:"#285b6c", background:"rgba(40,91,108,0.08)", borderRadius:999, padding:"2px 9px" }}>
+                        Day Order {dayOrder}
+                      </span>
+                    )}
                   </h2>
                 </div>
                 <div style={{ fontSize:12, color:"#94aab5", fontWeight:500 }}>
@@ -497,7 +508,7 @@ export default function StudentDashboardPage() {
                       const isOngoing = item.state === "ongoing";
                       const isUp      = item.state === "upcoming";
                       const accentColor = isOngoing ? "#285b6c" : isUp ? "#27BD66" : "#94aab5";
-                      const bgColor = isOngoing ? "rgba(40,91,108,0.05)" : isUp ? "rgba(39,189,102,0.04)" : "transparent";
+                      const bgColor     = isOngoing ? "rgba(40,91,108,0.05)" : isUp ? "rgba(39,189,102,0.04)" : "transparent";
 
                       return (
                         <div
@@ -517,16 +528,16 @@ export default function StudentDashboardPage() {
                             <p style={{ margin:"1px 0 0", fontSize:10, color:"#94aab5" }}>{fmt12(item.period.end)}</p>
                           </div>
 
-                          {/* Dot line */}
+                          {/* Dot */}
                           <div style={{ display:"flex", flexDirection:"column", alignItems:"center", flexShrink:0 }}>
                             <div className={isOngoing ? "sp-pulse" : ""} style={{ width:10, height:10, borderRadius:"50%", background: accentColor }} />
                           </div>
 
                           {/* Course info */}
                           <div style={{ flex:1, minWidth:0 }}>
-                            <p style={{ margin:0, fontSize:13, fontWeight:700, color:"#17313f", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
-                              {item.course.course_title}
-                            </p>
+                            <p style={{ margin:0, fontSize:13, fontWeight:700, color:"#17313f", wordBreak:"break-word" }}>
+  {item.course.course_title}
+</p>
                             <div className="sp-snapshot-meta" style={{ display:"flex", gap:12, marginTop:3, flexWrap:"wrap" }}>
                               <span style={{ fontSize:11, color:"#94aab5" }}>{item.course.room_no || "—"}</span>
                               <span style={{ fontSize:11, color:"#94aab5" }}>·</span>
@@ -563,20 +574,23 @@ export default function StudentDashboardPage() {
           <div style={{ display:"flex", flexDirection:"column", gap:20 }}>
 
             {/* Faculty Advisor */}
-            <div className="sp-card" style={{ background:"#fff", borderRadius:20, border:"1px solid #e4edf1", boxShadow:"0 8px 28px rgba(21,67,91,0.07)", padding:"20px 22px", animationDelay:"0.08s" }}>
+            <div
+              className="sp-card"
+              style={{ background:"#fff", borderRadius:20, border:"1px solid #e4edf1", boxShadow:"0 8px 28px rgba(21,67,91,0.07)", padding:"20px 22px", animationDelay:"0.08s" }}
+            >
               <p style={{ margin:"0 0 14px", fontSize:9, fontWeight:800, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.15em" }}>Faculty Advisor</p>
 
               {faName !== "—" ? (
-                <div className="sp-advisor-row" style={{ display:"flex", gap:14, alignItems:"flex-start", marginBottom:16 }}>
+                <div className="sp-advisor-row">
                   <div style={{ width:54, height:54, borderRadius:"50%", background:"linear-gradient(135deg,#285b6c,#49a6d9)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, color:"#fff", fontSize:18, fontWeight:700 }}>
-                    {faName.split(" ").map((w:string)=>w[0]).slice(0,2).join("").toUpperCase()}
+                    {faName.split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase()}
                   </div>
                   <div style={{ flex:1, minWidth:0 }}>
                     <p style={{ margin:0, fontSize:14, fontWeight:800, color:"#17313f" }}>{faName}</p>
-                    <p style={{ margin:"2px 0 0", fontSize:11, color:"#94aab5" }}>Principal Faculty Advisor</p>
+                    <p style={{ margin:"2px 0 0", fontSize:11, color:"#94aab5" }}> Faculty Advisor</p>
                     {faEmail !== "—" && (
                       <div style={{ display:"flex", alignItems:"center", gap:5, marginTop:8 }}>
-                        <div style={{ width:28, height:28, borderRadius:8, background:"rgba(40,91,108,0.08)", display:"flex", alignItems:"center", justifyContent:"center" }}>
+                        <div style={{ width:28, height:28, borderRadius:8, background:"rgba(40,91,108,0.08)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                           <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><rect x="1" y="3" width="12" height="8" rx="1.5" stroke="#285b6c" strokeWidth="1.2"/><path d="M1 4l6 4 6-4" stroke="#285b6c" strokeWidth="1.2"/></svg>
                         </div>
                         <span style={{ fontSize:11, color:"#285b6c", fontWeight:600, wordBreak:"break-all" }}>{faEmail}</span>
@@ -584,7 +598,7 @@ export default function StudentDashboardPage() {
                     )}
                     {faPhone !== "—" && (
                       <div style={{ display:"flex", alignItems:"center", gap:5, marginTop:6 }}>
-                        <div style={{ width:28, height:28, borderRadius:8, background:"rgba(40,91,108,0.08)", display:"flex", alignItems:"center", justifyContent:"center" }}>
+                        <div style={{ width:28, height:28, borderRadius:8, background:"rgba(40,91,108,0.08)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                           <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M3 1h2.5l1 2.5-1.5 1a7 7 0 003.5 3.5l1-1.5 2.5 1V10a1.5 1.5 0 01-1.5 1.5A10.5 10.5 0 011.5 2.5 1.5 1.5 0 013 1z" stroke="#285b6c" strokeWidth="1.1" fill="none"/></svg>
                         </div>
                         <span style={{ fontSize:11, color:"#285b6c", fontWeight:600 }}>{faPhone}</span>
@@ -596,58 +610,26 @@ export default function StudentDashboardPage() {
                 <p style={{ fontSize:13, color:"#94aab5", marginBottom:16 }}>No advisor assigned</p>
               )}
 
-              {/* Schedule Meeting CTA */}
-              <button
-                onClick={() => showToast("Feature coming soon — Schedule Meeting")}
-                className="sp-action-btn"
-                style={{ width:"100%", padding:"11px 0", borderRadius:12, border:"none", background:"linear-gradient(135deg,#285b6c,#3a8fa8)", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"'Lexend',sans-serif", boxShadow:"0 6px 16px rgba(40,91,108,0.25)" }}
-              >
-                Schedule Meeting →
-              </button>
+             
 
               {/* Academic advisor mini row */}
               {aaName !== "—" && (
-                <div style={{ marginTop:14, paddingTop:14, borderTop:"1px solid #f0f5f7" }}>
+                <div style={{ marginTop: faName !== "—" ? 14 : 0, paddingTop: faName !== "—" ? 14 : 0, borderTop: faName !== "—" ? "1px solid #f0f5f7" : "none" }}>
                   <p style={{ margin:"0 0 8px", fontSize:9, fontWeight:700, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.12em" }}>Academic Advisor</p>
                   <div style={{ display:"flex", alignItems:"center", gap:10 }}>
                     <div style={{ width:34, height:34, borderRadius:"50%", background:"linear-gradient(135deg,#3a8fa8,#49a6d9)", display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontSize:12, fontWeight:700, flexShrink:0 }}>
-                      {aaName.split(" ").map((w:string)=>w[0]).slice(0,2).join("").toUpperCase()}
+                      {aaName.split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase()}
                     </div>
-                    <div>
+                    <div style={{ minWidth:0 }}>
                       <p style={{ margin:0, fontSize:12, fontWeight:700, color:"#17313f" }}>{aaName}</p>
-                      {aaEmail !== "—" && <p style={{ margin:"2px 0 0", fontSize:11, color:"#285b6c" }}>{aaEmail}</p>}
+                      {aaEmail !== "—" && <p style={{ margin:"2px 0 0", fontSize:11, color:"#285b6c", wordBreak:"break-all" }}>{aaEmail}</p>}
                     </div>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Explore Opportunities */}
-            <Link
-              href="/student/timetable"
-              style={{ textDecoration:"none" }}
-            >
-              <div
-                className="sp-card sp-action-btn"
-                style={{
-                  background:"linear-gradient(135deg,#1a6b45 0%,#2d9e6b 100%)",
-                  borderRadius:20, padding:"22px",
-                  boxShadow:"0 10px 28px rgba(26,107,69,0.25)",
-                  cursor:"pointer", animationDelay:"0.14s",
-                  position:"relative", overflow:"hidden",
-                }}
-              >
-                <div style={{ position:"absolute", top:-20, right:-20, width:100, height:100, borderRadius:"50%", background:"rgba(255,255,255,0.06)", pointerEvents:"none" }} />
-                <p style={{ margin:"0 0 6px", fontSize:9, fontWeight:800, color:"rgba(255,255,255,0.6)", textTransform:"uppercase", letterSpacing:"0.15em" }}>Calendar</p>
-                <h3 style={{ margin:"0 0 8px", fontSize:17, fontWeight:800, color:"#fff" }}>Explore Opportunities</h3>
-                <p style={{ margin:"0 0 16px", fontSize:12, color:"rgba(255,255,255,0.65)", lineHeight:1.5 }}>
-                  Discover upcoming student networking events and internship fairs.
-                </p>
-                <span style={{ display:"inline-flex", alignItems:"center", gap:5, fontSize:12, fontWeight:700, color:"#8CD8A6" }}>
-                  View Calendar →
-                </span>
-              </div>
-            </Link>
+            
 
 
 
