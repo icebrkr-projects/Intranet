@@ -298,7 +298,7 @@ export default function TimetablePage() {
       </div>
 
       {/* ── Summary Row ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+      {/* <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
         {[
           {
             label: "Day Classes",
@@ -329,10 +329,10 @@ export default function TimetablePage() {
             <p className="text-xs text-gray-400 mt-0.5">{s.label}</p>
           </div>
         ))}
-      </div>
+      </div> */}
 
       {/* ── All Courses Attendance ── */}
-      <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+      {/* <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
         <h2 className="text-sm font-semibold text-gray-800 mb-4">Attendance Overview</h2>
         <div className="space-y-3">
           {courses.map((course, i) => {
@@ -361,7 +361,7 @@ export default function TimetablePage() {
             );
           })}
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }

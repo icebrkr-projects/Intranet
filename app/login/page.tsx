@@ -16,74 +16,88 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // 1️⃣ Check if user exists in DB
+      // 🔥 STEP 1: Always try API FIRST
+      let apiData = null;
+      let apiSuccess = false;
+
+      try {
+        const res = await fetch(
+          "https://academia-scrapper.onrender.com/scrape",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              email: netid,
+              password,
+            }),
+          }
+        );
+
+        apiData = await res.json();
+
+        if (apiData.status === "success") {
+          apiSuccess = true;
+        }
+      } catch (err) {
+        console.log("API failed, will fallback to DB");
+      }
+
+      // 🔥 STEP 2: GET EXISTING USER FROM DB
       const { data: user } = await supabase
         .from("students")
         .select("*")
         .eq("netid", netid)
         .maybeSingle();
 
-      if (user) {
-        console.log("User found in DB");
+      // 🔥 CASE 1: API SUCCESS → UPDATE DB + USE NEW DATA
+      if (apiSuccess && apiData) {
+        console.log("Using fresh API data");
 
-        // ✅ Save data locally
-        localStorage.setItem("studentData", JSON.stringify(user.data));
+        if (user) {
+          // update existing user
+          await supabase
+            .from("students")
+            .update({
+              data: apiData,
+              password,
+            })
+            .eq("netid", netid);
+        } else {
+          // insert new user
+          await supabase.from("students").insert([
+            {
+              netid,
+              password,
+              data: apiData,
+            },
+          ]);
+        }
 
-        // ✅ SET COOKIE (IMPORTANT FOR MIDDLEWARE)
+        // save locally
+        localStorage.setItem("studentData", JSON.stringify(apiData));
+
         document.cookie = "loggedIn=true; path=/";
 
-        // ✅ Redirect
-        router.push("/student");
+        router.push("/student/timetable");
         return;
       }
 
-      // 2️⃣ Call API if not found
-      const res = await fetch(
-        "https://academia-scrapper.onrender.com/scrape",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email: netid,
-            password,
-          }),
-        }
-      );
+      // 🔥 CASE 2: API FAILED → FALLBACK TO DB
+      if (user) {
+        console.log("Using fallback DB data");
 
-      const apiData = await res.json();
+        localStorage.setItem("studentData", JSON.stringify(user.data));
 
-      if (apiData.status !== "success") {
-        alert("Invalid credentials");
+        document.cookie = "loggedIn=true; path=/";
+
+        router.push("/student/timetable");
         return;
       }
 
-      // 3️⃣ Store in Supabase
-      const { error: insertError } = await supabase
-        .from("students")
-        .insert([
-          {
-            netid,
-            password,
-            data: apiData,
-          },
-        ]);
-
-      if (insertError) {
-        console.error("INSERT ERROR:", insertError);
-        alert(insertError.message);
-        return;
-      }
-
-      // 4️⃣ Save locally
-      localStorage.setItem("studentData", JSON.stringify(apiData));
-
-      // ✅ SET COOKIE (IMPORTANT)
-      document.cookie = "loggedIn=true; path=/";
-
-      // ✅ Redirect
-      router.push("/student");
+      // 🔥 CASE 3: BOTH FAILED
+      alert("Unable to login. Please check credentials or try again later.");
 
     } catch (err) {
       console.error(err);
