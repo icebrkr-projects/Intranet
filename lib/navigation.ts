@@ -1,6 +1,8 @@
+import type React from "react";
 export type NavItem = {
   label: string;
   href: string;
+   icon?: React.ReactNode;  
 };
 
 export const studentNav: NavItem[] = [

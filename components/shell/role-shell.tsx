@@ -51,6 +51,18 @@ const SHELL_CSS = `
     display: inline;
   }
 
+  /* Flex overflow fix — prevents children from blowing past container */
+  .shell-main-pad {
+    width: 0;
+    overflow-x: hidden;
+  }
+  /* Ensure page content never overflows */
+  .shell-main-pad > main {
+    width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
   /* Tablet */
   @media (max-width: 900px) {
     .shell-sidebar-desktop {
@@ -361,7 +373,15 @@ export function RoleShell({
         {/* ── Right Panel ──────────────────────────────────────────── */}
         <div
           className="shell-main-pad"
-          style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, padding: "20px 24px" }}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            flex: 1,
+            minWidth: 0,
+            width: 0,           /* ← flex overflow fix */
+            padding: "20px 24px",
+            overflow: "visible",
+          }}
         >
           {/* ── Top Navbar ─────────────────────────────────────────── */}
           <header
@@ -390,7 +410,7 @@ export function RoleShell({
                   borderRadius: "10px",
                   border: "none",
                   background: "#F3F4F6",
-                  display: "none",          /* overridden by CSS to flex on mobile */
+                  display: "none",
                   alignItems: "center",
                   justifyContent: "center",
                   cursor: "pointer",
@@ -465,7 +485,7 @@ export function RoleShell({
           </header>
 
           {/* Page content */}
-          <main style={{ marginTop: "20px", flex: 1, minHeight: 0 }}>
+          <main style={{ marginTop: "20px", flex: 1, minHeight: 0, width: "100%", overflow: "visible" }}>
             {children}
           </main>
         </div>
