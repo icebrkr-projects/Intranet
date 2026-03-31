@@ -23,11 +23,12 @@ import {
 } from "@/lib/student-data";
 
 const DOMAIN_OPTIONS = [
-  "Tech & Dev",
-  "Marketing",
-  "HR",
-  "Design",
-  "Operations",
+  "Icebreaker Tech and Dev Design Team",
+  "AI and Data Team",
+  "Marketing and Outreach Team",
+  "Icebreaker Core Team",
+  "Hardware Team",
+  "Icebreaker HRs",
 ];
 
 const MAX_AVATAR_SIZE_BYTES = 2 * 1024 * 1024;
@@ -538,7 +539,7 @@ export default function StudentProfilePage() {
                   Primary Domain
                 </h2>
                 <p className="section-copy text-sm">
-                  Which area of study or industry best describes your focus?
+                  Select the Icebreaker community or team that best matches your role.
                 </p>
               </div>
             </div>
