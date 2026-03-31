@@ -30,6 +30,7 @@ export default function AvailabilityPage() {
   // 🔥 FETCH ALL ENTRIES
   const fetchEntries = async () => {
     if (!netid) return;
+    if (!supabase) return;
     const { data } = await supabase
       .from("availability")
       .select("*")
@@ -45,6 +46,10 @@ export default function AvailabilityPage() {
   // 🔥 SAVE (INSERT ONLY)
   const handleSave = async () => {
     if (!netid) return;
+    if (!supabase) {
+      alert("Database connection not available. Please try again later.");
+      return;
+    }
     const { error } = await supabase.from("availability").insert([
       {
         netid,
@@ -69,6 +74,10 @@ export default function AvailabilityPage() {
 
   // 🔥 DELETE ENTRY
   const handleDelete = async (id: string) => {
+    if (!supabase) {
+      alert("Database connection not available. Please try again later.");
+      return;
+    }
     await supabase.from("availability").delete().eq("id", id);
     fetchEntries();
   };

@@ -256,6 +256,11 @@ export default function StudentDashboardPage() {
   // ── Fetch student + availability ──────────────────────────────────────────
   useEffect(() => {
     async function load() {
+      if (!supabase) {
+        setLoading(false);
+        return;
+      }
+
       const netid =
         user?.timetable?.student_info?.registration_number ||
         user?.attendance?.student_info?.registration_number ||

@@ -551,6 +551,11 @@ export default function AdminStudentsPage() {
 
   useEffect(() => {
     async function load() {
+      if (!supabase) {
+        setLoading(false);
+        return;
+      }
+
       try {
         setLoading(true);
         const { data: studs, error: sErr } = await supabase.from("students").select("id, netid, data");

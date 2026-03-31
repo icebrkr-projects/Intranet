@@ -25,6 +25,12 @@ export default function LoginPage() {
         return;
       }
 
+      if (!supabase) {
+        alert("Database connection not available. Please try again later.");
+        setLoading(false);
+        return;
+      }
+
       // 🔥 STEP 1: TRY API FIRST
       let apiData = null;
       let apiSuccess = false;

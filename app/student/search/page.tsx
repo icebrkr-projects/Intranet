@@ -12,6 +12,11 @@ export default function DirectoryPage() {
   // 🔥 Fetch students
   useEffect(() => {
     const fetchStudents = async () => {
+      if (!supabase) {
+        setStudents([]);
+        return;
+      }
+
       const { data } = await supabase.from("students").select("*");
       setStudents((data as StudentRow[]) || []);
     };

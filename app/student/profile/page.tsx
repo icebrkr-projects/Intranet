@@ -76,6 +76,14 @@ export default function StudentProfilePage() {
         setProfile(getStudentProfileMeta(stored));
       }
 
+      if (!supabase) {
+        if (!cancelled) {
+          setLoading(false);
+          setStatusMessage("Database connection not available.");
+        }
+        return;
+      }
+
       const { data, error } = await supabase
         .from("students")
         .select("id, netid, data");
@@ -233,6 +241,11 @@ export default function StudentProfilePage() {
 
   async function persistProfile(nextProfile: StudentProfileMeta) {
     if (!studentData || !registrationNumber) {
+      return;
+    }
+
+    if (!supabase) {
+      setStatusMessage("Database connection not available. Please try again later.");
       return;
     }
 
