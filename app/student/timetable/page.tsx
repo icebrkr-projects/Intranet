@@ -1,17 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
+
+import { getStoredStudentData, type StudentDataBlob } from "@/lib/student-data";
 
 export default function TimetablePage() {
-  const [data, setData] = useState<any>(null);
   const [weekOffset, setWeekOffset] = useState(0);
-
-  useEffect(() => {
-    const stored = localStorage.getItem("studentData");
-    if (stored) {
-      setData(JSON.parse(stored));
-    }
-  }, []);
+  const data = useMemo<StudentDataBlob | null>(() => getStoredStudentData(), []);
 
   if (!data) {
     return <p className="p-6">Loading...</p>;
@@ -35,7 +30,7 @@ export default function TimetablePage() {
   // 🔥 Group Courses
   const courses = timetable?.courses || [];
 
-  const groupedByDay: Record<string, any[]> = {
+  const groupedByDay: Record<string, Array<Record<string, unknown>>> = {
     Monday: [],
     Tuesday: [],
     Wednesday: [],
@@ -43,8 +38,8 @@ export default function TimetablePage() {
     Friday: [],
   };
 
-  courses.forEach((course: any) => {
-    const day = slotToDayMap[course.slot];
+  (courses as Array<Record<string, unknown>>).forEach((course) => {
+    const day = slotToDayMap[String(course.slot ?? "")];
     if (day) groupedByDay[day].push(course);
   });
 

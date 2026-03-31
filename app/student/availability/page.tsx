@@ -1,7 +1,189 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { normalizeAvailabilityRecord } from "@/lib/availability";
 import { supabase } from "@/lib/supabase";
+import { getStoredStudentData } from "@/lib/student-data";
+
+type AvailabilityInputPayload = {
+  status: string;
+  startDate: string;
+  endDate: string;
+  reason: string;
+  customReason: string;
+};
+
+type AvailabilityWriteShape = "json" | "camel" | "snake" | "minimal";
+
+function isMissingColumnError(error: { code?: string | null } | null) {
+  return error?.code === "PGRST204" || error?.code === "42703";
+}
+
+function createColumnPayload(
+  columns: {
+    status?: string;
+    reason?: string;
+    startDate?: string;
+    endDate?: string;
+    customReason?: string;
+  },
+  payload: AvailabilityInputPayload,
+) {
+  const shaped: Record<string, string> = {};
+
+  if (columns.status) {
+    shaped[columns.status] = payload.status;
+  }
+
+  if (columns.reason) {
+    shaped[columns.reason] = payload.reason;
+  }
+
+  if (columns.startDate && payload.startDate) {
+    shaped[columns.startDate] = payload.startDate;
+  }
+
+  if (columns.endDate && payload.endDate) {
+    shaped[columns.endDate] = payload.endDate;
+  }
+
+  if (columns.customReason && payload.customReason.trim()) {
+    shaped[columns.customReason] = payload.customReason.trim();
+  }
+
+  return shaped;
+}
+
+function getAvailabilityWriteCandidates(
+  payload: AvailabilityInputPayload,
+  existing: Record<string, unknown> | null,
+  usesJsonData: boolean | null,
+) {
+  const candidates: Array<Record<string, unknown>> = [];
+  const seen = new Set<string>();
+
+  const pushCandidate = (candidate: Record<string, unknown>) => {
+    const key = JSON.stringify(candidate);
+    if (!seen.has(key)) {
+      seen.add(key);
+      candidates.push(candidate);
+    }
+  };
+
+  const existingKeys = new Set(Object.keys(existing ?? {}));
+  const hasJsonDataColumn = existing
+    ? existingKeys.has("data")
+    : usesJsonData === true;
+
+  if (hasJsonDataColumn) {
+    pushCandidate({ data: payload });
+  }
+
+  const camelColumns = {
+    status: "status",
+    reason: existingKeys.has("reason") || !existing ? "reason" : undefined,
+    startDate:
+      existingKeys.has("startDate") || !existing ? "startDate" : undefined,
+    endDate: existingKeys.has("endDate") || !existing ? "endDate" : undefined,
+    customReason:
+      existingKeys.has("customReason") || !existing ? "customReason" : undefined,
+  };
+
+  const snakeColumns = {
+    status: "status",
+    reason: existingKeys.has("reason") || !existing ? "reason" : undefined,
+    startDate:
+      existingKeys.has("start_date") || !existing ? "start_date" : undefined,
+    endDate: existingKeys.has("end_date") || !existing ? "end_date" : undefined,
+    customReason:
+      existingKeys.has("custom_reason") || !existing ? "custom_reason" : undefined,
+  };
+
+  pushCandidate(createColumnPayload(camelColumns, payload));
+  pushCandidate(createColumnPayload(snakeColumns, payload));
+  pushCandidate(
+    createColumnPayload(
+      {
+        status: "status",
+        reason: "reason",
+      },
+      payload,
+    ),
+  );
+
+  return candidates.filter((candidate) => Object.keys(candidate).length > 0);
+}
+
+function inferAvailabilityWriteShape(
+  record: Record<string, unknown> | null | undefined,
+  usesJsonData: boolean | null,
+): AvailabilityWriteShape | null {
+  if (record && Object.prototype.hasOwnProperty.call(record, "data")) {
+    return "json";
+  }
+
+  const keys = new Set(Object.keys(record ?? {}));
+  if (keys.has("startDate") || keys.has("endDate") || keys.has("customReason")) {
+    return "camel";
+  }
+
+  if (keys.has("start_date") || keys.has("end_date") || keys.has("custom_reason")) {
+    return "snake";
+  }
+
+  if (keys.has("status") || keys.has("reason")) {
+    return "minimal";
+  }
+
+  if (usesJsonData === true) {
+    return "json";
+  }
+
+  return null;
+}
+
+function buildPayloadForShape(
+  shape: AvailabilityWriteShape,
+  payload: AvailabilityInputPayload,
+) {
+  if (shape === "json") {
+    return { data: payload };
+  }
+
+  if (shape === "camel") {
+    return createColumnPayload(
+      {
+        status: "status",
+        reason: "reason",
+        startDate: "startDate",
+        endDate: "endDate",
+        customReason: "customReason",
+      },
+      payload,
+    );
+  }
+
+  if (shape === "snake") {
+    return createColumnPayload(
+      {
+        status: "status",
+        reason: "reason",
+        startDate: "start_date",
+        endDate: "end_date",
+        customReason: "custom_reason",
+      },
+      payload,
+    );
+  }
+
+  return createColumnPayload(
+    {
+      status: "status",
+      reason: "reason",
+    },
+    payload,
+  );
+}
 
 export default function AvailabilityPage() {
   const [status, setStatus] = useState("available");
@@ -9,20 +191,85 @@ export default function AvailabilityPage() {
   const [endDate, setEndDate] = useState("");
   const [reason, setReason] = useState("Exams");
   const [customReason, setCustomReason] = useState("");
-  const [netid, setNetid] = useState<string | null>(null);
-
-  // 🔥 get user
-  useEffect(() => {
-    const stored = localStorage.getItem("studentData");
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      setNetid(parsed?.timetable?.student_info?.registration_number);
-    }
+  const [loadingSavedState, setLoadingSavedState] = useState(true);
+  const [saveMessage, setSaveMessage] = useState("");
+  const [availabilityUsesJsonData, setAvailabilityUsesJsonData] = useState<boolean | null>(null);
+  const [availabilityWriteShape, setAvailabilityWriteShape] = useState<AvailabilityWriteShape | null>(null);
+  const netid = useMemo(() => {
+    const parsed = getStoredStudentData();
+    return parsed?.timetable?.student_info?.registration_number
+      ? String(parsed.timetable.student_info.registration_number)
+      : null;
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadSavedAvailability() {
+      if (!netid) {
+        setLoadingSavedState(false);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("availability")
+        .select("*")
+        .eq("netid", netid)
+        .maybeSingle();
+
+      if (cancelled) {
+        return;
+      }
+
+      const normalized = !error ? normalizeAvailabilityRecord(data) : null;
+      if (!error && data) {
+        setAvailabilityUsesJsonData(Object.prototype.hasOwnProperty.call(data, "data"));
+        setAvailabilityWriteShape(
+          inferAvailabilityWriteShape(data as Record<string, unknown>, null),
+        );
+      } else if (!error) {
+        const sampleResult = await supabase
+          .from("availability")
+          .select("*")
+          .limit(1)
+          .maybeSingle();
+
+        if (!cancelled && !sampleResult.error && sampleResult.data) {
+          setAvailabilityUsesJsonData(
+            Object.prototype.hasOwnProperty.call(sampleResult.data, "data"),
+          );
+          setAvailabilityWriteShape(
+            inferAvailabilityWriteShape(
+              sampleResult.data as Record<string, unknown>,
+              null,
+            ),
+          );
+        }
+      }
+
+      if (normalized?.data) {
+        setStatus(String(normalized.data.status ?? "available"));
+        setStartDate(String(normalized.data.startDate ?? ""));
+        setEndDate(String(normalized.data.endDate ?? ""));
+        setReason(String(normalized.data.reason ?? "Exams"));
+        setCustomReason(String(normalized.data.customReason ?? ""));
+      }
+
+      setLoadingSavedState(false);
+    }
+
+    loadSavedAvailability();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [netid]);
 
   // 🔥 save
   const handleSave = async () => {
     if (!netid) return;
+
+    setSaveMessage("");
 
     const payload = {
       status,
@@ -37,22 +284,80 @@ export default function AvailabilityPage() {
       .select("*")
       .eq("netid", netid)
       .maybeSingle();
+    const inferredShape =
+      inferAvailabilityWriteShape(
+        (existing as Record<string, unknown> | null) ?? null,
+        availabilityUsesJsonData,
+      ) ?? availabilityWriteShape;
+    const writeCandidates = inferredShape
+      ? [buildPayloadForShape(inferredShape, payload)]
+      : getAvailabilityWriteCandidates(
+          payload,
+          (existing as Record<string, unknown> | null) ?? null,
+          availabilityUsesJsonData,
+        );
 
     if (existing) {
-      await supabase
-        .from("availability")
-        .update({ data: payload })
-        .eq("netid", netid);
+      let updateError = null;
+
+      for (const candidate of writeCandidates) {
+        const result = await supabase
+          .from("availability")
+          .update(candidate)
+          .eq("netid", netid);
+
+        if (!result.error) {
+          setAvailabilityWriteShape(
+            inferredShape ?? inferAvailabilityWriteShape(candidate, availabilityUsesJsonData),
+          );
+          updateError = null;
+          break;
+        }
+
+        updateError = result.error;
+        if (!isMissingColumnError(result.error)) {
+          break;
+        }
+      }
+
+      if (updateError) {
+        console.error("Availability update error:", updateError);
+        setSaveMessage("Failed to update availability.");
+        return;
+      }
     } else {
-      await supabase.from("availability").insert([
-        {
-          netid,
-          data: payload,
-        },
-      ]);
+      let insertError = null;
+
+      for (const candidate of writeCandidates) {
+        const result = await supabase.from("availability").insert([
+          {
+            netid,
+            ...candidate,
+          },
+        ]);
+
+        if (!result.error) {
+          setAvailabilityWriteShape(
+            inferredShape ?? inferAvailabilityWriteShape(candidate, availabilityUsesJsonData),
+          );
+          insertError = null;
+          break;
+        }
+
+        insertError = result.error;
+        if (!isMissingColumnError(result.error)) {
+          break;
+        }
+      }
+
+      if (insertError) {
+        console.error("Availability insert error:", insertError);
+        setSaveMessage("Failed to update availability.");
+        return;
+      }
     }
 
-    alert("Status Updated!");
+    setSaveMessage("Availability updated.");
   };
 
   return (
@@ -63,8 +368,14 @@ export default function AvailabilityPage() {
         
         <h1 className="text-2xl font-bold mb-2">Status Control</h1>
         <p className="text-gray-500 text-sm mb-6">
-          Manage your visibility. Set yourself as "Not Available" to hide your profile.
+          Manage your visibility. Set yourself as &quot;Not Available&quot; to hide your profile.
         </p>
+
+        {loadingSavedState ? (
+          <p className="mb-4 text-sm text-gray-400">Loading saved availability...</p>
+        ) : saveMessage ? (
+          <p className="mb-4 text-sm font-medium text-teal-700">{saveMessage}</p>
+        ) : null}
 
         {/* Status Toggle */}
         <div className="mb-6">
@@ -148,6 +459,7 @@ export default function AvailabilityPage() {
         {/* Button */}
         <button
           onClick={handleSave}
+          disabled={loadingSavedState}
           className="w-full bg-teal-700 text-white py-3 rounded-xl font-semibold hover:bg-teal-800"
         >
           Update Status →
@@ -170,7 +482,7 @@ export default function AvailabilityPage() {
           <h3 className="font-semibold mb-2">Platform Guidelines</h3>
 
           <ul className="text-sm text-gray-500 space-y-2">
-            <li>• Unavailable users won't appear in search</li>
+            <li>• Unavailable users won&apos;t appear in search</li>
             <li>• Status auto resets after end date</li>
             <li>• Requests pause when inactive</li>
           </ul>
