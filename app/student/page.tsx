@@ -456,8 +456,7 @@ export default function StudentDashboardPage() {
                   ].map(f => (
                     <div key={f.label} style={{ background:"#f7fafb", borderRadius:12, padding:"11px 14px", border:"1px solid #e4edf1" }}>
                       <p style={{ margin:0, fontSize:9, fontWeight:700, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.12em" }}>{f.label}</p>
-                      <p style={{ margin:"4px 0 0", fontSize:13, fontWeight:600, color: (f as any).highlight ? "#1D7942" : "#17313f" }}>{f.value}</p>
-                    </div>
+<p style={{ margin:"4px 0 0", fontSize:13, fontWeight:600, color: (f as any).highlight ? "#1D7942" : "#17313f", wordBreak:"break-word", overflowWrap:"anywhere" }}>{f.value}</p>                    </div>
                   ))}
                 </div>
               </div>
@@ -524,9 +523,9 @@ export default function StudentDashboardPage() {
 
                           {/* Course info */}
                           <div style={{ flex:1, minWidth:0 }}>
-                            <p style={{ margin:0, fontSize:13, fontWeight:700, color:"#17313f", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
-                              {item.course.course_title}
-                            </p>
+                            <p style={{ margin:0, fontSize:13, fontWeight:700, color:"#17313f", wordBreak:"break-word" }}>
+  {item.course.course_title}
+</p>
                             <div className="sp-snapshot-meta" style={{ display:"flex", gap:12, marginTop:3, flexWrap:"wrap" }}>
                               <span style={{ fontSize:11, color:"#94aab5" }}>{item.course.room_no || "—"}</span>
                               <span style={{ fontSize:11, color:"#94aab5" }}>·</span>
@@ -573,7 +572,7 @@ export default function StudentDashboardPage() {
                   </div>
                   <div style={{ flex:1, minWidth:0 }}>
                     <p style={{ margin:0, fontSize:14, fontWeight:800, color:"#17313f" }}>{faName}</p>
-                    <p style={{ margin:"2px 0 0", fontSize:11, color:"#94aab5" }}>Principal Faculty Advisor</p>
+                    <p style={{ margin:"2px 0 0", fontSize:11, color:"#94aab5" }}> Faculty Advisor</p>
                     {faEmail !== "—" && (
                       <div style={{ display:"flex", alignItems:"center", gap:5, marginTop:8 }}>
                         <div style={{ width:28, height:28, borderRadius:8, background:"rgba(40,91,108,0.08)", display:"flex", alignItems:"center", justifyContent:"center" }}>
@@ -596,14 +595,7 @@ export default function StudentDashboardPage() {
                 <p style={{ fontSize:13, color:"#94aab5", marginBottom:16 }}>No advisor assigned</p>
               )}
 
-              {/* Schedule Meeting CTA */}
-              <button
-                onClick={() => showToast("Feature coming soon — Schedule Meeting")}
-                className="sp-action-btn"
-                style={{ width:"100%", padding:"11px 0", borderRadius:12, border:"none", background:"linear-gradient(135deg,#285b6c,#3a8fa8)", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"'Lexend',sans-serif", boxShadow:"0 6px 16px rgba(40,91,108,0.25)" }}
-              >
-                Schedule Meeting →
-              </button>
+              
 
               {/* Academic advisor mini row */}
               {aaName !== "—" && (
@@ -622,32 +614,7 @@ export default function StudentDashboardPage() {
               )}
             </div>
 
-            {/* Explore Opportunities */}
-            <Link
-              href="/student/timetable"
-              style={{ textDecoration:"none" }}
-            >
-              <div
-                className="sp-card sp-action-btn"
-                style={{
-                  background:"linear-gradient(135deg,#1a6b45 0%,#2d9e6b 100%)",
-                  borderRadius:20, padding:"22px",
-                  boxShadow:"0 10px 28px rgba(26,107,69,0.25)",
-                  cursor:"pointer", animationDelay:"0.14s",
-                  position:"relative", overflow:"hidden",
-                }}
-              >
-                <div style={{ position:"absolute", top:-20, right:-20, width:100, height:100, borderRadius:"50%", background:"rgba(255,255,255,0.06)", pointerEvents:"none" }} />
-                <p style={{ margin:"0 0 6px", fontSize:9, fontWeight:800, color:"rgba(255,255,255,0.6)", textTransform:"uppercase", letterSpacing:"0.15em" }}>Calendar</p>
-                <h3 style={{ margin:"0 0 8px", fontSize:17, fontWeight:800, color:"#fff" }}>Explore Opportunities</h3>
-                <p style={{ margin:"0 0 16px", fontSize:12, color:"rgba(255,255,255,0.65)", lineHeight:1.5 }}>
-                  Discover upcoming student networking events and internship fairs.
-                </p>
-                <span style={{ display:"inline-flex", alignItems:"center", gap:5, fontSize:12, fontWeight:700, color:"#8CD8A6" }}>
-                  View Calendar →
-                </span>
-              </div>
-            </Link>
+            
 
 
 
