@@ -1,5 +1,5 @@
 "use client";
-
+import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
@@ -463,7 +463,7 @@ export default function StudentDashboardPage() {
                   ].map(f => (
                     <div key={f.label} style={{ background:"#f7fafb", borderRadius:12, padding:"11px 14px", border:"1px solid #e4edf1" }}>
                       <p style={{ margin:0, fontSize:9, fontWeight:700, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.12em" }}>{f.label}</p>
-                      <p style={{ margin:"4px 0 0", fontSize:13, fontWeight:600, color:"#17313f" }}>{f.value}</p>
+                      <p style={{ margin:"4px 0 0", fontSize:13, fontWeight:600, color: (f as any).highlight ? "#1D7942" : "#17313f" }}>{f.value}</p>
                     </div>
                   ))}
                 </div>
@@ -535,9 +535,9 @@ export default function StudentDashboardPage() {
 
                           {/* Course info */}
                           <div style={{ flex:1, minWidth:0 }}>
-                            <p style={{ margin:0, fontSize:13, fontWeight:700, color:"#17313f", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
-                              {item.course.course_title}
-                            </p>
+                            <p style={{ margin:0, fontSize:13, fontWeight:700, color:"#17313f", wordBreak:"break-word" }}>
+  {item.course.course_title}
+</p>
                             <div className="sp-snapshot-meta" style={{ display:"flex", gap:12, marginTop:3, flexWrap:"wrap" }}>
                               <span style={{ fontSize:11, color:"#94aab5" }}>{item.course.room_no || "—"}</span>
                               <span style={{ fontSize:11, color:"#94aab5" }}>·</span>
@@ -587,7 +587,7 @@ export default function StudentDashboardPage() {
                   </div>
                   <div style={{ flex:1, minWidth:0 }}>
                     <p style={{ margin:0, fontSize:14, fontWeight:800, color:"#17313f" }}>{faName}</p>
-                    <p style={{ margin:"2px 0 0", fontSize:11, color:"#94aab5" }}>Principal Faculty Advisor</p>
+                    <p style={{ margin:"2px 0 0", fontSize:11, color:"#94aab5" }}> Faculty Advisor</p>
                     {faEmail !== "—" && (
                       <div style={{ display:"flex", alignItems:"center", gap:5, marginTop:8 }}>
                         <div style={{ width:28, height:28, borderRadius:8, background:"rgba(40,91,108,0.08)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
@@ -610,6 +610,8 @@ export default function StudentDashboardPage() {
                 <p style={{ fontSize:13, color:"#94aab5", marginBottom:16 }}>No advisor assigned</p>
               )}
 
+             
+
               {/* Academic advisor mini row */}
               {aaName !== "—" && (
                 <div style={{ marginTop: faName !== "—" ? 14 : 0, paddingTop: faName !== "—" ? 14 : 0, borderTop: faName !== "—" ? "1px solid #f0f5f7" : "none" }}>
@@ -626,6 +628,10 @@ export default function StudentDashboardPage() {
                 </div>
               )}
             </div>
+
+            
+
+
 
           </div>
         </div>
