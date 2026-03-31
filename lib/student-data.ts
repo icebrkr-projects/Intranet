@@ -1,4 +1,30 @@
-export type StudentDataBlob = Record<string, unknown>;
+export type StudentDataBlob = Record<string, unknown> & {
+  timetable?: {
+    student_info?: {
+      name?: string;
+      department?: string;
+      program?: string;
+      semester?: number | string;
+      registration_number?: string;
+      specialization?: string;
+      [key: string]: unknown;
+    };
+    [key: string]: unknown;
+  };
+  attendance?: {
+    student_info?: {
+      name?: string;
+      department?: string;
+      program?: string;
+      semester?: number | string;
+      registration_number?: string;
+      specialization?: string;
+      [key: string]: unknown;
+    };
+    [key: string]: unknown;
+  };
+  netid?: string;
+};
 
 export type StudentProfileMeta = {
   avatarUrl: string;
@@ -37,28 +63,28 @@ function dig(obj: Record<string, unknown> | null | undefined, path: string) {
     }, obj);
 }
 
-export function getStudentName(data: StudentDataBlob | null | undefined) {
+export function getStudentName(data: StudentDataBlob | null | undefined): string {
   return (
     dig(data, "timetable.student_info.name") ??
     dig(data, "attendance.student_info.name") ??
     "Student"
-  );
+  ) as string;
 }
 
-export function getStudentDepartment(data: StudentDataBlob | null | undefined) {
+export function getStudentDepartment(data: StudentDataBlob | null | undefined): string {
   return (
     dig(data, "timetable.student_info.department") ??
     dig(data, "attendance.student_info.department") ??
     "Department unavailable"
-  );
+  ) as string;
 }
 
-export function getStudentProgram(data: StudentDataBlob | null | undefined) {
+export function getStudentProgram(data: StudentDataBlob | null | undefined): string {
   return (
     dig(data, "timetable.student_info.program") ??
     dig(data, "attendance.student_info.program") ??
     "Program unavailable"
-  );
+  ) as string;
 }
 
 export function getStudentSemester(data: StudentDataBlob | null | undefined) {
@@ -71,18 +97,18 @@ export function getStudentSemester(data: StudentDataBlob | null | undefined) {
 
 export function getStudentRegistrationNumber(
   data: StudentDataBlob | null | undefined,
-) {
+): string {
   return (
     dig(data, "timetable.student_info.registration_number") ??
     dig(data, "attendance.student_info.registration_number") ??
     ""
-  );
+  ) as string;
 }
 
 export function getStudentSpecialization(
   data: StudentDataBlob | null | undefined,
-) {
-  return dig(data, "attendance.student_info.specialization") ?? "";
+): string {
+  return (dig(data, "attendance.student_info.specialization") ?? "") as string;
 }
 
 export function getStudentYearLabel(data: StudentDataBlob | null | undefined) {
@@ -123,7 +149,7 @@ export function setStoredStudentData(data: StudentDataBlob) {
 export function getStudentProfileMeta(
   data: StudentDataBlob | null | undefined,
 ): StudentProfileMeta {
-  const stored = dig(data, "profile");
+  const stored = dig(data, "profile") as Partial<StudentProfileMeta> | undefined;
 
   return {
     avatarUrl:

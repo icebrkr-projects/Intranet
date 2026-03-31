@@ -35,11 +35,9 @@ const DOMAIN_OPTIONS = [
 const MAX_AVATAR_SIZE_BYTES = 2 * 1024 * 1024;
 const MAX_AVATAR_SIZE_LABEL = "2MB";
 
-type StudentRow = {
-  id: string;
-  netid?: string;
-  data: Record<string, unknown>;
-};
+import type { StudentRow } from "@/lib/availability";
+
+type StudentProfileRow = StudentRow;
 
 export default function StudentProfilePage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -78,6 +76,14 @@ export default function StudentProfilePage() {
       if (!cancelled) {
         setStudentData(stored);
         setProfile(getStudentProfileMeta(stored));
+      }
+
+      if (!supabase) {
+        if (!cancelled) {
+          setLoading(false);
+          setStatusMessage("Database connection not available.");
+        }
+        return;
       }
 
       const { data, error } = await supabase
@@ -237,6 +243,11 @@ export default function StudentProfilePage() {
 
   async function persistProfile(nextProfile: StudentProfileMeta) {
     if (!studentData || !registrationNumber) {
+      return;
+    }
+
+    if (!supabase) {
+      setStatusMessage("Database connection not available. Please try again later.");
       return;
     }
 

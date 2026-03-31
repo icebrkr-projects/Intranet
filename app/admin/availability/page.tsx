@@ -131,7 +131,7 @@ function getStudentBreakdown(
     year: getStudentYearLabel(student.data),
     status: summary.label,
     reason: summary.reason,
-    tone: summary.status,
+    tone: summary.status as "available" | "busy",
     availability,
   };
 }
@@ -533,6 +533,12 @@ export default function AdminAvailabilityPage() {
     let intervalId: number | null = null;
 
     async function loadData() {
+      if (!supabase) {
+        setError("Database connection not available. Please check your configuration.");
+        setLoading(false);
+        return;
+      }
+
       const [studentsResult, availabilityResult, profileResult] = await Promise.all([
         supabase.from("students").select("id, netid, data"),
         supabase.from("availability").select("*"),
