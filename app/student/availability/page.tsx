@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { getStoredStudentData } from "@/lib/student-data";
 
 export default function AvailabilityPage() {
   const [status, setStatus] = useState("available");
@@ -9,20 +10,57 @@ export default function AvailabilityPage() {
   const [endDate, setEndDate] = useState("");
   const [reason, setReason] = useState("Exams");
   const [customReason, setCustomReason] = useState("");
-  const [netid, setNetid] = useState<string | null>(null);
-
-  // 🔥 get user
-  useEffect(() => {
-    const stored = localStorage.getItem("studentData");
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      setNetid(parsed?.timetable?.student_info?.registration_number);
-    }
+  const [loadingSavedState, setLoadingSavedState] = useState(true);
+  const [saveMessage, setSaveMessage] = useState("");
+  const netid = useMemo(() => {
+    const parsed = getStoredStudentData();
+    return parsed?.timetable?.student_info?.registration_number
+      ? String(parsed.timetable.student_info.registration_number)
+      : null;
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadSavedAvailability() {
+      if (!netid) {
+        setLoadingSavedState(false);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("availability")
+        .select("*")
+        .eq("netid", netid)
+        .maybeSingle();
+
+      if (cancelled) {
+        return;
+      }
+
+      if (!error && data?.data) {
+        setStatus(String(data.data.status ?? "available"));
+        setStartDate(String(data.data.startDate ?? ""));
+        setEndDate(String(data.data.endDate ?? ""));
+        setReason(String(data.data.reason ?? "Exams"));
+        setCustomReason(String(data.data.customReason ?? ""));
+      }
+
+      setLoadingSavedState(false);
+    }
+
+    loadSavedAvailability();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [netid]);
 
   // 🔥 save
   const handleSave = async () => {
     if (!netid) return;
+
+    setSaveMessage("");
 
     const payload = {
       status,
@@ -52,7 +90,7 @@ export default function AvailabilityPage() {
       ]);
     }
 
-    alert("Status Updated!");
+    setSaveMessage("Availability updated.");
   };
 
   return (
@@ -63,8 +101,14 @@ export default function AvailabilityPage() {
         
         <h1 className="text-2xl font-bold mb-2">Status Control</h1>
         <p className="text-gray-500 text-sm mb-6">
-          Manage your visibility. Set yourself as "Not Available" to hide your profile.
+          Manage your visibility. Set yourself as &quot;Not Available&quot; to hide your profile.
         </p>
+
+        {loadingSavedState ? (
+          <p className="mb-4 text-sm text-gray-400">Loading saved availability...</p>
+        ) : saveMessage ? (
+          <p className="mb-4 text-sm font-medium text-teal-700">{saveMessage}</p>
+        ) : null}
 
         {/* Status Toggle */}
         <div className="mb-6">
@@ -148,6 +192,7 @@ export default function AvailabilityPage() {
         {/* Button */}
         <button
           onClick={handleSave}
+          disabled={loadingSavedState}
           className="w-full bg-teal-700 text-white py-3 rounded-xl font-semibold hover:bg-teal-800"
         >
           Update Status →
@@ -170,7 +215,7 @@ export default function AvailabilityPage() {
           <h3 className="font-semibold mb-2">Platform Guidelines</h3>
 
           <ul className="text-sm text-gray-500 space-y-2">
-            <li>• Unavailable users won't appear in search</li>
+            <li>• Unavailable users won&apos;t appear in search</li>
             <li>• Status auto resets after end date</li>
             <li>• Requests pause when inactive</li>
           </ul>

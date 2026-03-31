@@ -1,6 +1,19 @@
 "use client";
 
-export default function StudentCard({ student }: { student: any }) {
+type StudentCardProps = {
+  student: {
+    data: {
+      timetable?: {
+        student_info?: {
+          name?: string;
+          department?: string;
+        };
+      };
+    };
+  };
+};
+
+export default function StudentCard({ student }: StudentCardProps) {
   const info = student?.data?.timetable?.student_info;
 
   return (

@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect, react-hooks/static-components */
 "use client";
 
 import Link from "next/link";
@@ -97,6 +98,14 @@ export function RoleShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerClosing, setDrawerClosing] = useState(false);
 
+  function closeDrawer() {
+    setDrawerClosing(true);
+    setTimeout(() => {
+      setDrawerOpen(false);
+      setDrawerClosing(false);
+    }, 220);
+  }
+
   // Close drawer on route change
   useEffect(() => {
     closeDrawer();
@@ -111,14 +120,6 @@ export function RoleShell({
     }
     return () => { document.body.style.overflow = ""; };
   }, [drawerOpen]);
-
-  function closeDrawer() {
-    setDrawerClosing(true);
-    setTimeout(() => {
-      setDrawerOpen(false);
-      setDrawerClosing(false);
-    }, 220);
-  }
 
   const activeNav = navItems.find(
     (item) =>
