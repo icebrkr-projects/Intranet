@@ -4,6 +4,8 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 
+const SCRAPER_URL = "https://academia-scrapper.onrender.com/scrape";
+
 export default function LoginPage() {
   const [netid, setNetid] = useState("");
   const [password, setPassword] = useState("");
@@ -23,67 +25,76 @@ export default function LoginPage() {
         .eq("netid", netid)
         .maybeSingle();
 
-      if (user) {
-        console.log("User found in DB");
+      const existingSessionData =
+        user?.data && typeof user.data === "object" ? user.data.session_data : null;
 
-        // ✅ Save data locally
-        localStorage.setItem("studentData", JSON.stringify(user.data));
+      // 2️⃣ Always try to refresh from scraper so day order, holiday status,
+      // attendance, timetable and planner data stay current for the session.
+      const res = await fetch(SCRAPER_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: netid,
+          password,
+          session_data: existingSessionData ?? undefined,
+        }),
+      });
 
-        // ✅ SET COOKIE (IMPORTANT FOR MIDDLEWARE)
+      const apiData = await res.json();
+
+      if (apiData.status === "success") {
+        if (user) {
+          const { error: updateError } = await supabase
+            .from("students")
+            .update({
+              password,
+              data: apiData,
+            })
+            .eq("netid", netid);
+
+          if (updateError) {
+            console.error("UPDATE ERROR:", updateError);
+            alert(updateError.message);
+            return;
+          }
+        } else {
+          const { error: insertError } = await supabase
+            .from("students")
+            .insert([
+              {
+                netid,
+                password,
+                data: apiData,
+              },
+            ]);
+
+          if (insertError) {
+            console.error("INSERT ERROR:", insertError);
+            alert(insertError.message);
+            return;
+          }
+        }
+
+        localStorage.setItem("studentData", JSON.stringify(apiData));
+        window.dispatchEvent(new Event("student-data-updated"));
         document.cookie = "loggedIn=true; path=/";
-
-        // ✅ Redirect
         router.push("/student");
         return;
       }
 
-      // 2️⃣ Call API if not found
-      const res = await fetch(
-        "https://academia-scrapper.onrender.com/scrape",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email: netid,
-            password,
-          }),
-        }
-      );
-
-      const apiData = await res.json();
-
-      if (apiData.status !== "success") {
-        alert("Invalid credentials");
+      // 3️⃣ Fallback to cached Supabase data if refresh fails but a student row exists.
+      if (user) {
+        console.warn("Using cached student data because live refresh failed");
+        localStorage.setItem("studentData", JSON.stringify(user.data));
+        window.dispatchEvent(new Event("student-data-updated"));
+        document.cookie = "loggedIn=true; path=/";
+        router.push("/student");
         return;
       }
 
-      // 3️⃣ Store in Supabase
-      const { error: insertError } = await supabase
-        .from("students")
-        .insert([
-          {
-            netid,
-            password,
-            data: apiData,
-          },
-        ]);
-
-      if (insertError) {
-        console.error("INSERT ERROR:", insertError);
-        alert(insertError.message);
-        return;
-      }
-
-      // 4️⃣ Save locally
-      localStorage.setItem("studentData", JSON.stringify(apiData));
-
-      // ✅ SET COOKIE (IMPORTANT)
-      document.cookie = "loggedIn=true; path=/";
-
-      // ✅ Redirect
-      router.push("/student");
+      alert(apiData?.message || "Invalid credentials");
 
     } catch (err) {
       console.error(err);

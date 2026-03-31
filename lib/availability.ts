@@ -3,6 +3,10 @@ import {
   getStudentRegistrationNumber,
   type StudentDataBlob,
 } from "@/lib/student-data";
+import {
+  getAcademicDayStatus,
+  type AcademicDayStatus,
+} from "@/lib/academic-calendar";
 
 export type AvailabilityPayload = {
   status?: string;
@@ -22,6 +26,20 @@ export type AvailabilityRow = {
   id: string;
   netid: string;
   data: AvailabilityPayload;
+};
+
+type AvailabilityRecord = {
+  id?: string;
+  netid?: string;
+  data?: AvailabilityPayload | null;
+  status?: string | null;
+  reason?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  customReason?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  custom_reason?: string | null;
 };
 
 type HeatmapTone = "free" | "mixed" | "busy" | "empty";
@@ -135,11 +153,16 @@ function hasClassInPeriod(data: StudentDataBlob, dayOrder: number, period: numbe
   });
 }
 
-function hasClassRightNow(data: StudentDataBlob, now: Date) {
-  const dayOrder = Number(data?.attendance?.day_order);
-  if (!dayOrder) {
+function hasClassRightNow(
+  data: StudentDataBlob,
+  now: Date,
+  academicDayMap?: Map<string, AcademicDayStatus>,
+) {
+  const academicDay = getAcademicDayStatus(data, academicDayMap, now);
+  if (academicDay.isHoliday || !academicDay.dayOrder) {
     return false;
   }
+  const dayOrder = academicDay.dayOrder;
 
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
@@ -165,9 +188,41 @@ export function getAvailabilityPayloadMap(rows: AvailabilityRow[]) {
   return new Map(rows.map((row) => [row.netid, row.data]));
 }
 
+export function normalizeAvailabilityRecord(
+  record: AvailabilityRecord | null | undefined,
+): AvailabilityRow | null {
+  if (!record?.netid) {
+    return null;
+  }
+
+  const payload =
+    record.data && typeof record.data === "object"
+      ? record.data
+      : {
+          status: record.status ?? undefined,
+          reason: record.reason ?? undefined,
+          startDate: record.startDate ?? record.start_date ?? undefined,
+          endDate: record.endDate ?? record.end_date ?? undefined,
+          customReason: record.customReason ?? record.custom_reason ?? undefined,
+        };
+
+  return {
+    id: String(record.id ?? record.netid),
+    netid: String(record.netid),
+    data: payload,
+  };
+}
+
+export function normalizeAvailabilityRecords(records: AvailabilityRecord[] | null | undefined) {
+  return (records ?? [])
+    .map((record) => normalizeAvailabilityRecord(record))
+    .filter((record): record is AvailabilityRow => Boolean(record));
+}
+
 export function getCurrentAvailabilitySummary(
   student: StudentRow,
   availabilityMap: Map<string, AvailabilityPayload>,
+  academicDayMap?: Map<string, AcademicDayStatus>,
   now = new Date(),
 ) {
   const registrationNumber = getStudentRegistrationNumber(student.data);
@@ -180,7 +235,7 @@ export function getCurrentAvailabilitySummary(
   if (manualUnavailable) {
     return {
       status: "busy",
-      label: "Busy",
+      label: "Not Available",
       reason:
         availability?.customReason?.trim() ||
         availability?.reason ||
@@ -188,7 +243,7 @@ export function getCurrentAvailabilitySummary(
     };
   }
 
-  if (hasClassRightNow(student.data, now)) {
+  if (hasClassRightNow(student.data, now, academicDayMap)) {
     return {
       status: "busy",
       label: "Busy",
@@ -221,12 +276,17 @@ export function getCurrentAvailabilitySummary(
 export function getTodayStatusRows(
   students: StudentRow[],
   availabilityRows: AvailabilityRow[],
+  academicDayMap?: Map<string, AcademicDayStatus>,
 ) {
   const availabilityMap = getAvailabilityPayloadMap(availabilityRows);
 
   return students
     .map((student) => {
-      const summary = getCurrentAvailabilitySummary(student, availabilityMap);
+      const summary = getCurrentAvailabilitySummary(
+        student,
+        availabilityMap,
+        academicDayMap,
+      );
       return {
         id: student.id,
         name: getStudentName(student.data),
@@ -285,6 +345,7 @@ export function getUpcomingAbsences(
 export function buildWeeklyAvailabilityHeatmap(
   students: StudentRow[],
   availabilityRows: AvailabilityRow[],
+  academicDayMap?: Map<string, AcademicDayStatus>,
   now = new Date(),
 ) {
   const availabilityMap = getAvailabilityPayloadMap(availabilityRows);
@@ -308,10 +369,18 @@ export function buildWeeklyAvailabilityHeatmap(
         const manuallyUnavailable =
           manualAvailability?.status === "not_available" &&
           isRangeActiveOnDate(manualAvailability, slotDate);
-
-        const hasClass = band.periods.some((period) =>
-          hasClassInPeriod(student.data, dayOrder, period),
+        const academicDay = getAcademicDayStatus(
+          student.data,
+          academicDayMap,
+          slotDate,
         );
+
+        const hasClass =
+          !academicDay.isHoliday && academicDay.dayOrder
+            ? band.periods.some((period) =>
+                hasClassInPeriod(student.data, academicDay.dayOrder as number, period),
+              )
+            : false;
 
         if (manuallyUnavailable || hasClass) {
           busyCount += 1;
@@ -332,9 +401,11 @@ export function buildWeeklyAvailabilityHeatmap(
     return row;
   });
 
-  const availableCount = getTodayStatusRows(students, availabilityRows).filter(
-    (row) => row.tone === "available",
-  ).length;
+  const availableCount = getTodayStatusRows(
+    students,
+    availabilityRows,
+    academicDayMap,
+  ).filter((row) => row.tone === "available").length;
 
   return {
     days: [...AVAILABILITY_DAY_LABELS],
@@ -349,6 +420,7 @@ export function getBandAvailabilityBreakdown(
   availabilityRows: AvailabilityRow[],
   dayOrder: number,
   timeLabel: string,
+  academicDayMap?: Map<string, AcademicDayStatus>,
   now = new Date(),
 ) {
   const band = AVAILABILITY_TIME_BANDS.find((entry) => entry.label === timeLabel);
@@ -366,9 +438,18 @@ export function getBandAvailabilityBreakdown(
       const manuallyUnavailable =
         availability?.status === "not_available" &&
         isRangeActiveOnDate(availability, slotDate);
-      const hasClass = band.periods.some((period) =>
-        hasClassInPeriod(student.data, dayOrder, period),
+      const academicDay = getAcademicDayStatus(
+        student.data,
+        academicDayMap,
+        slotDate,
       );
+      const effectiveDayOrder =
+        !academicDay.isHoliday && academicDay.dayOrder ? academicDay.dayOrder : null;
+      const hasClass = effectiveDayOrder
+        ? band.periods.some((period) =>
+            hasClassInPeriod(student.data, effectiveDayOrder, period),
+          )
+        : false;
 
       const busy = manuallyUnavailable || hasClass;
 

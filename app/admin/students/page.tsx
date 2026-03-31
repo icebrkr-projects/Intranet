@@ -2,6 +2,11 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
+import {
+  extractAcademicDayStatusRows,
+  getAcademicDayStatus,
+  type AcademicDayStatus,
+} from "@/lib/academic-calendar";
 import { supabase } from "@/lib/supabase";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -81,9 +86,13 @@ function normalizeSlot(slot: string): string {
 }
 
 // Check if student has class right now
-function computeAvailability(studentData: any): AvailStatus {
+function computeAvailability(
+  studentData: any,
+  academicDayMap?: Map<string, AcademicDayStatus>,
+): AvailStatus {
   try {
-    const dayOrder = studentData?.attendance?.day_order;
+    const academicDay = getAcademicDayStatus(studentData, academicDayMap, new Date());
+    const dayOrder = academicDay.isHoliday ? null : academicDay.dayOrder;
     const batch = studentData?.timetable?.student_info?.batch ?? "1";
     const courses: any[] = studentData?.timetable?.courses ?? [];
 
@@ -472,10 +481,27 @@ export default function AdminStudentsPage() {
           .from("students")
           .select("id, netid, data");
         if (sErr) throw sErr;
+        const effectiveAcademicDayMap = new Map(
+          ((studs ?? []) as Array<{ data: any }>)
+            .flatMap((student) => extractAcademicDayStatusRows(student.data))
+            .map((row) => [
+              row.date,
+              {
+                date: row.date,
+                dayOrder:
+                  typeof row.day_order === "number" && row.day_order > 0
+                    ? row.day_order
+                    : null,
+                isHoliday: Boolean(row.is_holiday),
+                title: row.title?.trim() || null,
+                source: "planner" as const,
+              },
+            ]),
+        );
 
         const rows: StudentRow[] = (studs ?? []).map((s) => {
           // Compute real-time availability from timetable
-          const timetableAvail = computeAvailability(s.data);
+          const timetableAvail = computeAvailability(s.data, effectiveAcademicDayMap);
           return {
             id: s.id,
             netid: s.netid,

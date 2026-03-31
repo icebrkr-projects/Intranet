@@ -1,16 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import {
-  AVAILABILITY_DAY_LABELS,
-  buildWeeklyAvailabilityHeatmap,
-  getBandAvailabilityBreakdown,
+  type AcademicDayStatus,
+  getAcademicDayStatus,
+  extractAcademicDayStatusRows,
+} from "@/lib/academic-calendar";
+import {
   getCurrentAvailabilitySummary,
-  getTodayStatusRows,
   getUpcomingAbsences,
+  normalizeAvailabilityRecords,
   type AvailabilityRow,
   type StudentRow,
 } from "@/lib/availability";
@@ -24,18 +25,53 @@ import {
 } from "@/lib/student-data";
 import { supabase } from "@/lib/supabase";
 
-type ViewMode = "grid" | "absences";
-
 type StudentProfileRow = {
   registration_number: string;
   avatar_url: string | null;
 };
 
-type SelectedWindow = {
-  dayOrder: number;
-  dayLabel: string;
-  timeLabel: string;
+type FilterState = {
+  department: string;
+  program: string;
+  year: string;
+  status: string;
 };
+
+type AdminStatusRow = {
+  id: string;
+  name: string;
+  registrationNumber: string;
+  department: string;
+  program: string;
+  year: string;
+  semester: string;
+  tone: "available" | "busy";
+  status: string;
+  reason: string;
+};
+
+type AvailabilityTab = "available" | "busy" | "upcoming";
+
+function getStatusToneClasses(tone: "available" | "busy") {
+  return tone === "available"
+    ? {
+        badge: "bg-[#eef7f2] text-[#1f7a45]",
+        dot: "bg-[#27bd66]",
+      }
+    : {
+        badge: "bg-[#f9ece8] text-[#b0442f]",
+        dot: "bg-[#df5a3f]",
+      };
+}
+
+function getInitials(name: string) {
+  return name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
 
 function formatDateLabel(value: string) {
   const parsed = new Date(value);
@@ -50,73 +86,38 @@ function formatDateLabel(value: string) {
   });
 }
 
-function getOverallAttendance(data: StudentRow["data"]) {
-  const attendance = data?.attendance;
-  if (
-    attendance &&
-    typeof attendance === "object" &&
-    "attendance" in attendance &&
-    attendance.attendance &&
-    typeof attendance.attendance === "object" &&
-    "overall_attendance" in attendance.attendance
-  ) {
-    const value = attendance.attendance.overall_attendance;
-    return typeof value === "number" ? value : Number(value ?? 0);
-  }
-
-  return 0;
+function getFilterOptions(values: string[]) {
+  return ["All", ...Array.from(new Set(values.filter(Boolean))).sort()];
 }
 
-function getStatSummary(
-  students: StudentRow[],
-  availabilityRows: AvailabilityRow[],
-  todayStatus: ReturnType<typeof getTodayStatusRows>,
-  heatmap: ReturnType<typeof buildWeeklyAvailabilityHeatmap>,
-) {
-  const freeNow = todayStatus.filter((row) => row.tone === "available").length;
-  const unavailableRows = availabilityRows.filter(
-    (row) => row.data.status === "not_available",
-  ).length;
+function formatNowLabel(value: Date) {
+  return value.toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
-  const attendanceAverage =
-    students.length > 0
-      ? Math.round(
-          students.reduce(
-            (total, student) => total + getOverallAttendance(student.data),
-            0,
-          ) / students.length,
-        )
-      : 0;
-
-  const mostOpenDay = heatmap.days
-    .map((day, columnIndex) => {
-      let score = 0;
-      heatmap.cells.forEach((row) => {
-        score +=
-          row[columnIndex] === "free" ? 2 : row[columnIndex] === "mixed" ? 1 : 0;
-      });
-      return { day, score };
-    })
-    .sort((left, right) => right.score - left.score)[0];
-
-  return {
-    trackedStudents: students.length,
-    freeNow,
-    unavailableRows,
-    attendanceAverage,
-    bestDay: mostOpenDay?.day ?? "N/A",
-  };
+function formatTodayLabel(value: Date) {
+  return value.toLocaleDateString([], {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+  });
 }
 
 function getStudentBreakdown(
   student: StudentRow,
   availabilityRows: AvailabilityRow[],
+  academicDayMap: Map<string, AcademicDayStatus>,
+  now: Date,
 ) {
   const reg = getStudentRegistrationNumber(student.data);
   const availability = availabilityRows.find((row) => row.netid === reg)?.data;
   const summary = getCurrentAvailabilitySummary(
     student,
     new Map(availabilityRows.map((row) => [row.netid, row.data])),
+    academicDayMap,
+    now,
   );
 
   return {
@@ -127,51 +128,383 @@ function getStudentBreakdown(
     semester: getStudentSemester(student.data),
     year: getStudentYearLabel(student.data),
     status: summary.label,
-    tone: summary.status,
     reason: summary.reason,
+    tone: summary.status,
     availability,
   };
 }
 
-function getInsightSummary(
-  students: StudentRow[],
-  availabilityRows: AvailabilityRow[],
-  heatmap: ReturnType<typeof buildWeeklyAvailabilityHeatmap>,
-) {
-  const availableRows = getTodayStatusRows(students, availabilityRows);
-  const availableCount = availableRows.filter(
-    (row) => row.tone === "available",
-  ).length;
+function StudentDetailsModal({
+  summary,
+  avatarUrl,
+  onClose,
+}: {
+  summary: ReturnType<typeof getStudentBreakdown>;
+  avatarUrl?: string;
+  onClose: () => void;
+}) {
+  const statusTone = getStatusToneClasses(summary.tone);
 
-  const dayScores = heatmap.days.map((day, columnIndex) => {
-    let score = 0;
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
 
-    heatmap.cells.forEach((row) => {
-      const cell = row[columnIndex];
-      score += cell === "free" ? 2 : cell === "mixed" ? 1 : 0;
-    });
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
 
-    return { day, score };
-  });
+  return (
+    <div
+      className="fixed inset-0 z-[120] flex items-center justify-end bg-[rgba(15,40,52,0.6)] p-4 backdrop-blur-[8px] sm:p-5"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-[480px] overflow-y-auto rounded-[26px] bg-white shadow-[0_32px_80px_rgba(15,40,52,0.24)]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="relative rounded-t-[26px] bg-[linear-gradient(135deg,#173f4e_0%,#285b6c_100%)] px-6 pb-6 pt-7">
+          <button
+            className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-none bg-white/15 text-xl font-semibold text-white transition-colors hover:bg-white/25"
+            onClick={onClose}
+            aria-label="Close student details"
+          >
+            ×
+          </button>
 
-  const bestDay = [...dayScores].sort((left, right) => right.score - left.score)[0];
-  const busyAbsenceCount = availabilityRows.filter(
-    (row) => row.data.status === "not_available",
-  ).length;
+          <div className="flex items-center gap-4">
+            {avatarUrl ? (
+              <div className="relative h-16 w-16 overflow-hidden rounded-full border-[2.5px] border-white/25 bg-white/10">
+                <Image
+                  src={avatarUrl}
+                  alt={`${summary.name} avatar`}
+                  fill
+                  sizes="64px"
+                  className="object-cover"
+                />
+              </div>
+            ) : (
+              <div className="flex h-16 w-16 items-center justify-center rounded-full border-[2.5px] border-white/25 bg-white/10 text-lg font-semibold text-white">
+                {summary.name
+                  .split(" ")
+                  .map((part) => part[0])
+                  .join("")
+                  .slice(0, 2)}
+              </div>
+            )}
 
-  return {
-    strategy: bestDay
-      ? `Optimal time for cohort-wide announcements is ${bestDay.day}.`
-      : "Need more schedule data for strategy insights.",
-    constraint:
-      busyAbsenceCount > 0
-        ? `${busyAbsenceCount} students have active or upcoming unavailability records.`
-        : "No active absence constraints recorded right now.",
-    availableNow: availableCount,
-  };
+            <div>
+              <p className="text-[1.15rem] font-semibold text-white">
+                {summary.name}
+              </p>
+              <p className="mt-1 text-xs tracking-[0.04em] text-white/65">
+                {summary.registrationNumber}
+              </p>
+              <span
+                className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                  summary.tone === "available"
+                    ? "bg-[rgba(39,189,102,0.22)] text-[#8cd8a6]"
+                    : "bg-[rgba(223,90,63,0.2)] text-[#ffb2a2]"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    summary.tone === "available"
+                      ? "bg-[#27bd66]"
+                      : "bg-[#ff7f66]"
+                  }`}
+                />
+                {summary.tone === "available" ? "Available Now" : summary.status}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-5 px-6 py-6">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-[18px] border border-app-border bg-[#fbfcfd] px-4 py-3">
+              <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
+                Department
+              </p>
+              <p className="mt-2 text-sm font-semibold text-brand-700">
+                {summary.department || "Not available"}
+              </p>
+            </div>
+            <div className="rounded-[18px] border border-app-border bg-[#fbfcfd] px-4 py-3">
+              <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
+                Program
+              </p>
+              <p className="mt-2 text-sm font-semibold text-brand-700">
+                {summary.program || "Not available"}
+              </p>
+            </div>
+            <div className="rounded-[18px] border border-app-border bg-[#fbfcfd] px-4 py-3">
+              <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
+                Year
+              </p>
+              <p className="mt-2 text-sm font-semibold text-brand-700">
+                {summary.year || `Semester ${summary.semester || "N/A"}`}
+              </p>
+            </div>
+            <div className="rounded-[18px] border border-app-border bg-[#fbfcfd] px-4 py-3">
+              <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
+                Current Status
+              </p>
+              <span
+                className={`mt-2 inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ${statusTone.badge}`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${statusTone.dot}`}
+                  aria-hidden="true"
+                />
+                {summary.status}
+              </span>
+            </div>
+          </div>
+
+          {summary.availability?.startDate || summary.availability?.endDate ? (
+            <div className="rounded-[20px] border border-app-border bg-[#fbfcfd] px-4 py-4">
+              <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
+                Saved Availability Window
+              </p>
+              <p className="mt-3 text-sm leading-6 text-brand-700">
+                {summary.availability?.startDate || "N/A"} to{" "}
+                {summary.availability?.endDate || "N/A"}
+              </p>
+              {summary.reason ? (
+                <p className="mt-2 text-sm leading-6 text-app-muted">
+                  {summary.reason}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StudentQueueCard({
+  title,
+  count,
+  accent,
+  rows,
+  avatarMap,
+  onSelect,
+  emptyState,
+  page,
+  totalPages,
+  onPrevPage,
+  onNextPage,
+}: {
+  title: string;
+  count: number;
+  accent: "available" | "busy";
+  rows: AdminStatusRow[];
+  avatarMap: Record<string, string>;
+  onSelect: (id: string) => void;
+  emptyState: string;
+  page: number;
+  totalPages: number;
+  onPrevPage: () => void;
+  onNextPage: () => void;
+}) {
+  const tone = getStatusToneClasses(accent);
+
+  return (
+    <article className="bg-white">
+      <div className="border-b border-app-border/80 px-5 py-5 sm:px-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="muted-label">{title}</p>
+            <h2 className="mt-2 text-[1.45rem] font-semibold tracking-[-0.05em] text-brand-700">
+              {count} students
+            </h2>
+          </div>
+          <div className={`inline-flex min-w-[76px] justify-center rounded-full px-3 py-2 text-sm font-semibold ${tone.badge}`}>
+            {count}
+          </div>
+        </div>
+      </div>
+
+      <div className="max-h-[620px] space-y-3 overflow-y-auto px-5 py-5 sm:px-6">
+        {rows.length === 0 ? (
+          <div className="rounded-[22px] border border-dashed border-app-border bg-[#f9fbfc] px-5 py-8 text-sm leading-6 text-app-muted">
+            {emptyState}
+          </div>
+        ) : (
+          rows.map((student) => (
+            <button
+              key={student.id}
+              className="flex w-full items-center justify-between gap-3 rounded-[22px] border border-app-border bg-[#fbfcfd] px-4 py-4 text-left transition-all hover:-translate-y-[1px] hover:bg-white hover:shadow-[0_14px_28px_rgba(21,67,91,0.08)]"
+              onClick={() => onSelect(student.id)}
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                {avatarMap[student.registrationNumber] ? (
+                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-[#eaf1f5]">
+                    <Image
+                      src={avatarMap[student.registrationNumber]}
+                      alt={`${student.name} avatar`}
+                      fill
+                      sizes="48px"
+                      className="object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#eaf1f5] text-[0.72rem] font-semibold text-brand-700">
+                    {getInitials(student.name)}
+                  </div>
+                )}
+
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <p className="text-[0.98rem] font-semibold leading-5 text-brand-700">
+                      {student.name}
+                    </p>
+                    <p className="text-xs tracking-[0.04em] text-app-muted">
+                      {student.registrationNumber}
+                    </p>
+                  </div>
+                  <p className="mt-1 truncate text-sm text-app-muted">
+                    {student.program} · {student.department}
+                  </p>
+                  <p className="mt-1 text-sm text-brand-700/82">
+                    {student.reason}
+                  </p>
+                </div>
+              </div>
+
+              <div className="shrink-0 text-right">
+                <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${tone.badge}`}>
+                  <span className={`h-2 w-2 rounded-full ${tone.dot}`} aria-hidden="true" />
+                  {student.status}
+                </span>
+                <p className="mt-2 text-xs text-app-muted">
+                  {student.year || `Semester ${student.semester || "N/A"}`}
+                </p>
+              </div>
+            </button>
+          ))
+        )}
+      </div>
+
+      {totalPages > 1 ? (
+        <div className="flex items-center justify-between border-t border-app-border/80 px-5 py-4 sm:px-6">
+          <p className="text-sm text-app-muted">
+            Page {page} of {totalPages}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              className="btn-secondary px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-45"
+              onClick={onPrevPage}
+              disabled={page === 1}
+            >
+              Prev
+            </button>
+            <button
+              className="btn-secondary px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-45"
+              onClick={onNextPage}
+              disabled={page === totalPages}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+function UpcomingAbsencesPanel({
+  rows,
+  onSelect,
+}: {
+  rows: Array<{
+    id: string;
+    dateLabel: string;
+    title: string;
+    subtitle: string;
+    studentId?: string;
+  }>;
+  onSelect: (studentId: string) => void;
+}) {
+  return (
+    <article className="bg-white">
+      <div className="border-b border-app-border/80 px-5 py-5 sm:px-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="muted-label">Upcoming Absentees</p>
+            <h2 className="mt-2 text-[1.45rem] font-semibold tracking-[-0.05em] text-brand-700">
+              {rows.length} records
+            </h2>
+          </div>
+          <div className="inline-flex min-w-[76px] justify-center rounded-full bg-[#eff4f7] px-3 py-2 text-sm font-semibold text-brand-700">
+            {rows.length}
+          </div>
+        </div>
+      </div>
+
+      <div className="max-h-[620px] space-y-3 overflow-y-auto px-5 py-5 sm:px-6">
+        {rows.length === 0 ? (
+          <div className="rounded-[22px] border border-dashed border-app-border bg-[#f9fbfc] px-5 py-8 text-sm leading-6 text-app-muted">
+            No future absence records for the students currently in scope.
+          </div>
+        ) : (
+          rows.map((item) => {
+            const content = (
+              <>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-app-muted">
+                      {item.dateLabel.includes(" to ")
+                        ? `${formatDateLabel(item.dateLabel.split(" to ")[0])} to ${formatDateLabel(
+                            item.dateLabel.split(" to ")[1],
+                          )}`
+                        : formatDateLabel(item.dateLabel)}
+                    </p>
+                    <p className="mt-2 text-[1rem] font-semibold text-brand-700">
+                      {item.title}
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-app-muted">
+                      {item.subtitle}
+                    </p>
+                  </div>
+                  {item.studentId ? (
+                    <span className="shrink-0 rounded-full bg-[#eef6f8] px-3 py-1 text-xs font-semibold text-brand-700">
+                      View
+                    </span>
+                  ) : null}
+                </div>
+              </>
+            );
+
+            return item.studentId ? (
+              <button
+                key={item.id}
+                className="w-full rounded-[20px] border border-app-border bg-[#fbfcfd] px-4 py-4 text-left transition-all hover:-translate-y-[1px] hover:bg-white hover:shadow-[0_14px_28px_rgba(21,67,91,0.08)]"
+                onClick={() => onSelect(item.studentId as string)}
+              >
+                {content}
+              </button>
+            ) : (
+              <div
+                key={item.id}
+                className="rounded-[20px] border border-app-border bg-[#fbfcfd] px-4 py-4"
+              >
+                {content}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </article>
+  );
 }
 
 export default function AdminAvailabilityPage() {
+  const PAGE_SIZE = 6;
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [availabilityRows, setAvailabilityRows] = useState<AvailabilityRow[]>(
     [],
@@ -179,21 +512,28 @@ export default function AdminAvailabilityPage() {
   const [avatarMap, setAvatarMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
-  const [departmentFilter, setDepartmentFilter] = useState("All Cohorts");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedWindow, setSelectedWindow] = useState<SelectedWindow | null>(
-    null,
-  );
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const [filters, setFilters] = useState<FilterState>({
+    department: "All",
+    program: "All",
+    year: "All",
+    status: "All",
+  });
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+  const [availablePage, setAvailablePage] = useState(1);
+  const [busyPage, setBusyPage] = useState(1);
+  const [activeTab, setActiveTab] = useState<AvailabilityTab>("available");
 
   useEffect(() => {
     let cancelled = false;
+    let intervalId: number | null = null;
 
     async function loadData() {
       const [studentsResult, availabilityResult, profileResult] = await Promise.all([
         supabase.from("students").select("id, netid, data"),
-        supabase.from("availability").select("id, netid, data"),
+        supabase.from("availability").select("*"),
         supabase.from("student_profiles").select("registration_number, avatar_url"),
       ]);
 
@@ -208,7 +548,7 @@ export default function AdminAvailabilityPage() {
       }
 
       setStudents((studentsResult.data as StudentRow[]) ?? []);
-      setAvailabilityRows((availabilityResult.data as AvailabilityRow[]) ?? []);
+      setAvailabilityRows(normalizeAvailabilityRecords(availabilityResult.data as Record<string, unknown>[] | null));
       setAvatarMap(
         Object.fromEntries(
           ((profileResult.data as StudentProfileRow[] | null) ?? [])
@@ -221,30 +561,111 @@ export default function AdminAvailabilityPage() {
 
     loadData();
 
+    intervalId = window.setInterval(() => {
+      loadData();
+    }, 60_000);
+
     return () => {
       cancelled = true;
+      if (intervalId) {
+        window.clearInterval(intervalId);
+      }
     };
   }, []);
 
-  const departmentOptions = useMemo(() => {
-    const departments = new Set(
-      students
-        .map((student) => getStudentDepartment(student.data))
-        .filter(Boolean),
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setCurrentTime(new Date());
+    }, 60_000);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const academicDayMap = useMemo(
+    () =>
+      new Map(
+        students
+          .flatMap((student) => extractAcademicDayStatusRows(student.data))
+          .map((row) => [
+            row.date,
+            {
+              date: row.date,
+              dayOrder:
+                typeof row.day_order === "number" && row.day_order > 0
+                  ? row.day_order
+                  : null,
+              isHoliday: Boolean(row.is_holiday),
+              title: row.title?.trim() || null,
+              source: "planner" as const,
+            },
+          ]),
+      ),
+    [students],
+  );
+
+  const statusRows = useMemo<AdminStatusRow[]>(() => {
+    const availabilityMap = new Map(
+      availabilityRows.map((row) => [row.netid, row.data]),
     );
 
-    return ["All Cohorts", ...Array.from(departments)];
-  }, [students]);
+    return students
+      .map((student) => {
+        const summary = getCurrentAvailabilitySummary(
+          student,
+          availabilityMap,
+          academicDayMap,
+          currentTime,
+        );
 
-  const filteredStudents = useMemo(() => {
-    const lowered = searchQuery.trim().toLowerCase();
+        return {
+          id: student.id,
+          name: getStudentName(student.data),
+          registrationNumber: getStudentRegistrationNumber(student.data),
+          department: getStudentDepartment(student.data),
+          program: getStudentProgram(student.data),
+          year: getStudentYearLabel(student.data),
+          semester: getStudentSemester(student.data),
+          tone: summary.status as "available" | "busy",
+          status: summary.label,
+          reason: summary.reason,
+        };
+      })
+      .sort((left, right) => left.name.localeCompare(right.name));
+  }, [academicDayMap, availabilityRows, currentTime, students]);
 
-    return students.filter((student) => {
-      const departmentMatches =
-        departmentFilter === "All Cohorts" ||
-        getStudentDepartment(student.data) === departmentFilter;
+  const departmentOptions = useMemo(
+    () => getFilterOptions(statusRows.map((student) => student.department)),
+    [statusRows],
+  );
+  const programOptions = useMemo(
+    () => getFilterOptions(statusRows.map((student) => student.program)),
+    [statusRows],
+  );
+  const yearOptions = useMemo(
+    () => getFilterOptions(statusRows.map((student) => student.year)),
+    [statusRows],
+  );
 
-      if (!departmentMatches) {
+  const filteredRows = useMemo(() => {
+    const lowered = deferredSearchQuery.trim().toLowerCase();
+
+    return statusRows.filter((student) => {
+      if (
+        filters.department !== "All" &&
+        student.department !== filters.department
+      ) {
+        return false;
+      }
+
+      if (filters.program !== "All" && student.program !== filters.program) {
+        return false;
+      }
+
+      if (filters.year !== "All" && student.year !== filters.year) {
+        return false;
+      }
+
+      if (filters.status !== "All" && student.tone !== filters.status) {
         return false;
       }
 
@@ -252,56 +673,50 @@ export default function AdminAvailabilityPage() {
         return true;
       }
 
-      const name = getStudentName(student.data).toLowerCase();
-      const reg = getStudentRegistrationNumber(student.data).toLowerCase();
-      const department = getStudentDepartment(student.data).toLowerCase();
-
       return (
-        name.includes(lowered) ||
-        reg.includes(lowered) ||
-        department.includes(lowered)
+        student.name.toLowerCase().includes(lowered) ||
+        student.registrationNumber.toLowerCase().includes(lowered) ||
+        student.department.toLowerCase().includes(lowered) ||
+        student.program.toLowerCase().includes(lowered)
       );
     });
-  }, [departmentFilter, searchQuery, students]);
+  }, [deferredSearchQuery, filters, statusRows]);
 
-  const todayStatus = useMemo(
-    () => getTodayStatusRows(filteredStudents, availabilityRows),
-    [availabilityRows, filteredStudents],
+  const availableNowRows = useMemo(
+    () => filteredRows.filter((student) => student.tone === "available"),
+    [filteredRows],
   );
+  const busyNowRows = useMemo(
+    () => filteredRows.filter((student) => student.tone === "busy"),
+    [filteredRows],
+  );
+
+  const filteredStudents = useMemo(() => {
+    const allowedIds = new Set(filteredRows.map((row) => row.id));
+    return students.filter((student) => allowedIds.has(student.id));
+  }, [filteredRows, students]);
 
   const upcomingAbsences = useMemo(
-    () => getUpcomingAbsences(filteredStudents, availabilityRows),
-    [availabilityRows, filteredStudents],
+    () => getUpcomingAbsences(filteredStudents, availabilityRows, currentTime),
+    [availabilityRows, currentTime, filteredStudents],
   );
 
-  const heatmap = useMemo(
-    () => buildWeeklyAvailabilityHeatmap(filteredStudents, availabilityRows),
-    [availabilityRows, filteredStudents],
-  );
-
-  const insightSummary = useMemo(
-    () => getInsightSummary(filteredStudents, availabilityRows, heatmap),
-    [availabilityRows, filteredStudents, heatmap],
-  );
-
-  const statSummary = useMemo(
-    () =>
-      getStatSummary(filteredStudents, availabilityRows, todayStatus, heatmap),
-    [availabilityRows, filteredStudents, heatmap, todayStatus],
-  );
-
-  const selectedWindowBreakdown = useMemo(() => {
-    if (!selectedWindow) {
-      return [];
-    }
-
-    return getBandAvailabilityBreakdown(
-      filteredStudents,
-      availabilityRows,
-      selectedWindow.dayOrder,
-      selectedWindow.timeLabel,
+  const upcomingAbsenceRows = useMemo(() => {
+    const availabilityNetIdByRowId = new Map(
+      availabilityRows.map((row) => [row.id, row.netid]),
     );
-  }, [availabilityRows, filteredStudents, selectedWindow]);
+    const studentIdMap = new Map(
+      filteredStudents.map((student) => [
+        getStudentRegistrationNumber(student.data),
+        student.id,
+      ]),
+    );
+
+    return upcomingAbsences.map((item) => ({
+      ...item,
+      studentId: studentIdMap.get(availabilityNetIdByRowId.get(item.id) ?? ""),
+    }));
+  }, [availabilityRows, filteredStudents, upcomingAbsences]);
 
   const selectedStudent = useMemo(
     () => students.find((student) => student.id === selectedStudentId) ?? null,
@@ -311,17 +726,63 @@ export default function AdminAvailabilityPage() {
   const selectedStudentSummary = useMemo(
     () =>
       selectedStudent
-        ? getStudentBreakdown(selectedStudent, availabilityRows)
+        ? getStudentBreakdown(
+            selectedStudent,
+            availabilityRows,
+            academicDayMap,
+            currentTime,
+          )
         : null,
-    [availabilityRows, selectedStudent],
+    [academicDayMap, availabilityRows, currentTime, selectedStudent],
   );
 
-  const highlightedStudents = todayStatus.slice(0, 3);
-  const showInspector = Boolean(selectedWindow || selectedStudentSummary);
+  const availableTotalPages = Math.max(1, Math.ceil(availableNowRows.length / PAGE_SIZE));
+  const busyTotalPages = Math.max(1, Math.ceil(busyNowRows.length / PAGE_SIZE));
+  const safeAvailablePage = Math.min(availablePage, availableTotalPages);
+  const safeBusyPage = Math.min(busyPage, busyTotalPages);
+  const currentAcademicDayStatus = useMemo(() => {
+    const centralStatus = academicDayMap.get(currentTime.toISOString().slice(0, 10));
+    if (centralStatus) {
+      return centralStatus;
+    }
+
+    for (const student of students) {
+      const plannerStatus = getAcademicDayStatus(student.data, currentTime);
+      if (plannerStatus.source !== "planner") {
+        continue;
+      }
+
+      if (plannerStatus.isHoliday || plannerStatus.dayOrder) {
+        return plannerStatus;
+      }
+    }
+
+    return {
+      date: currentTime.toISOString().slice(0, 10),
+      dayOrder: null,
+      isHoliday: false,
+      title: null,
+      source: "unknown" as const,
+    };
+  }, [academicDayMap, currentTime, students]);
+
+  const pagedAvailableRows = useMemo(
+    () =>
+      availableNowRows.slice(
+        (safeAvailablePage - 1) * PAGE_SIZE,
+        safeAvailablePage * PAGE_SIZE,
+      ),
+    [availableNowRows, safeAvailablePage],
+  );
+
+  const pagedBusyRows = useMemo(
+    () => busyNowRows.slice((safeBusyPage - 1) * PAGE_SIZE, safeBusyPage * PAGE_SIZE),
+    [busyNowRows, safeBusyPage],
+  );
 
   if (loading) {
     return (
-      <section className="app-panel p-6 sm:p-8">
+      <section className="p-2 sm:p-3">
         <p className="eyebrow">Admin / Availability insights</p>
         <h1 className="section-title mt-4">Loading availability insights...</h1>
       </section>
@@ -330,7 +791,7 @@ export default function AdminAvailabilityPage() {
 
   if (error) {
     return (
-      <section className="app-panel p-6 sm:p-8">
+      <section className="p-2 sm:p-3">
         <p className="eyebrow">Admin / Availability insights</p>
         <h1 className="section-title mt-4">Availability insights unavailable</h1>
         <p className="section-copy mt-4">{error}</p>
@@ -339,373 +800,283 @@ export default function AdminAvailabilityPage() {
   }
 
   return (
-    <section className="app-panel overflow-hidden p-6 sm:p-7">
-      <div className="flex flex-col gap-5 border-b border-app-border/80 pb-6 lg:flex-row lg:items-start lg:justify-between">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold text-app-muted">Admin</p>
-          <p className="eyebrow mt-2">Availability Insights</p>
-          <h1 className="mt-3 text-[2.65rem] font-semibold tracking-[-0.05em] text-brand-700">
-            Student Availability Heatmap
-          </h1>
-          <p className="mt-2 max-w-xl text-[1.02rem] leading-7 text-app-muted">
-            Real-time network capacity and academic blockage patterns for
-            cohort-level decision making.
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-3 lg:min-w-[360px] lg:max-w-[360px]">
-          <div className="flex flex-wrap gap-3">
-            <button
-              className={`btn-secondary min-w-[112px] justify-center ${
-                viewMode === "grid" ? "border-brand-700 bg-white text-brand-700" : ""
+    <section className="p-2 sm:p-3">
+      <div className="rounded-[26px] border border-app-border/80 bg-white px-5 py-5 shadow-[0_12px_30px_rgba(21,67,91,0.05)] sm:px-6">
+        <p className="eyebrow">Student Availability</p>
+        <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h1 className="text-[2rem] font-semibold leading-[0.98] tracking-[-0.06em] text-brand-700 sm:text-[2.5rem]">
+              Student availability today
+            </h1>
+            <p className="mt-3 text-[0.98rem] leading-7 text-app-muted">
+              See who is available now, who is busy in class, and who has upcoming absence windows.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`rounded-full border px-3 py-1.5 text-sm font-medium ${
+                currentAcademicDayStatus.isHoliday
+                  ? "border-[#f1d2ca] bg-[#fdf1ed] text-[#b0442f]"
+                  : currentAcademicDayStatus.dayOrder
+                    ? "border-[#cfe7d8] bg-[#eef7f2] text-[#1f7a45]"
+                    : "border-app-border bg-[#f7fafb] text-app-muted"
               }`}
-              onClick={() => setViewMode("grid")}
             >
-              Grid View
-            </button>
-            <button
-              className={`btn-secondary min-w-[112px] justify-center ${
-                viewMode === "absences"
-                  ? "border-brand-700 bg-white text-brand-700"
-                  : ""
-              }`}
-              onClick={() => setViewMode("absences")}
-            >
-              Absences
-            </button>
-            <div className="relative min-w-[180px] flex-1">
-              <select
-                className="h-full w-full appearance-none rounded-full border border-app-border bg-white px-5 py-3 pr-10 text-sm font-semibold text-brand-700 shadow-[0_8px_20px_rgba(21,67,91,0.06)] outline-none transition-colors hover:border-brand-300"
-                value={departmentFilter}
-                onChange={(event) => setDepartmentFilter(event.target.value)}
-              >
-                {departmentOptions.map((option) => (
-                  <option key={option}>{option}</option>
-                ))}
-              </select>
-              <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-brand-500">
-                ▾
-              </span>
-            </div>
+              {currentAcademicDayStatus.isHoliday
+                ? currentAcademicDayStatus.title || "Holiday"
+                : currentAcademicDayStatus.dayOrder
+                  ? `Day Order ${currentAcademicDayStatus.dayOrder}`
+                  : "Day Order Unknown"}
+            </span>
+            <span className="rounded-full border border-app-border bg-[#f7fafb] px-3 py-1.5 text-sm font-medium text-brand-700">
+              Live at {formatNowLabel(currentTime)}
+            </span>
+            <span className="rounded-full border border-app-border bg-[#f7fafb] px-3 py-1.5 text-sm font-medium text-app-muted">
+              {formatTodayLabel(currentTime)}
+            </span>
           </div>
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
-        <div className="space-y-5">
-          <article className="rounded-[24px] border border-app-border bg-white px-5 py-5 shadow-[0_12px_30px_rgba(21,67,91,0.06)]">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="muted-label">Today&apos;s Status</p>
-                <h2 className="mt-2 max-w-[12rem] text-[2.2rem] font-semibold leading-[1.05] tracking-[-0.05em] text-brand-700">
-                  Who is free today?
-                </h2>
-              </div>
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#d9eff7] text-lg text-brand-700">
-                ⌘
-              </span>
-            </div>
+      <article className="mt-4 rounded-[26px] border border-app-border/80 bg-white px-5 py-5 shadow-[0_12px_30px_rgba(21,67,91,0.05)] sm:px-6">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+          <div className="max-w-2xl">
+            <p className="muted-label">Filters</p>
+            <h2 className="mt-2 text-[1.45rem] font-semibold tracking-[-0.05em] text-brand-700">
+              Find the right students quickly
+            </h2>
+          </div>
 
-            <div className="mt-5 space-y-3">
-              <div className="mb-2">
-                <input
-                  className="input-field rounded-[18px] bg-white"
-                  placeholder="Search student name, reg no, or department..."
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                />
-              </div>
+          <button
+            className="btn-secondary justify-center"
+            onClick={() => {
+              setSearchQuery("");
+              setAvailablePage(1);
+              setBusyPage(1);
+              setFilters({
+                department: "All",
+                program: "All",
+                year: "All",
+                status: "All",
+              });
+            }}
+          >
+            Reset filters
+          </button>
+        </div>
 
-              {highlightedStudents.map((student) => (
+        <div className="mt-5 grid gap-3 xl:grid-cols-[minmax(0,1.8fr)_repeat(4,minmax(150px,0.78fr))]">
+          <label className="rounded-[18px] border border-app-border bg-[#f8fbfc] px-4 py-3">
+            <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
+              Search
+            </p>
+            <input
+              className="mt-2 w-full border-none bg-transparent p-0 text-[1rem] text-brand-700 outline-none placeholder:text-[#89a0ab]"
+              placeholder="Name, reg no, department, or program"
+              value={searchQuery}
+              onChange={(event) => {
+                setSearchQuery(event.target.value);
+                setAvailablePage(1);
+                setBusyPage(1);
+              }}
+            />
+          </label>
+
+          <label className="rounded-[18px] border border-app-border bg-[#f8fbfc] px-4 py-3">
+            <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
+              Department
+            </p>
+            <select
+              className="mt-2 w-full border-none bg-transparent p-0 text-[1rem] text-brand-700 outline-none"
+              value={filters.department}
+              onChange={(event) => {
+                setFilters((current) => ({
+                  ...current,
+                  department: event.target.value,
+                }));
+                setAvailablePage(1);
+                setBusyPage(1);
+              }}
+            >
+              {departmentOptions.map((option) => (
+                <option key={option}>{option}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="rounded-[18px] border border-app-border bg-[#f8fbfc] px-4 py-3">
+            <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
+              Program
+            </p>
+            <select
+              className="mt-2 w-full border-none bg-transparent p-0 text-[1rem] text-brand-700 outline-none"
+              value={filters.program}
+              onChange={(event) => {
+                setFilters((current) => ({
+                  ...current,
+                  program: event.target.value,
+                }));
+                setAvailablePage(1);
+                setBusyPage(1);
+              }}
+            >
+              {programOptions.map((option) => (
+                <option key={option}>{option}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="rounded-[18px] border border-app-border bg-[#f8fbfc] px-4 py-3">
+            <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
+              Year
+            </p>
+            <select
+              className="mt-2 w-full border-none bg-transparent p-0 text-[1rem] text-brand-700 outline-none"
+              value={filters.year}
+              onChange={(event) => {
+                setFilters((current) => ({
+                  ...current,
+                  year: event.target.value,
+                }));
+                setAvailablePage(1);
+                setBusyPage(1);
+              }}
+            >
+              {yearOptions.map((option) => (
+                <option key={option}>{option}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="rounded-[18px] border border-app-border bg-[#f8fbfc] px-4 py-3">
+            <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
+              Status
+            </p>
+            <select
+              className="mt-2 w-full border-none bg-transparent p-0 text-[1rem] text-brand-700 outline-none"
+              value={filters.status}
+              onChange={(event) => {
+                setFilters((current) => ({
+                  ...current,
+                  status: event.target.value,
+                }));
+                setAvailablePage(1);
+                setBusyPage(1);
+              }}
+            >
+              <option value="All">All Statuses</option>
+              <option value="available">Available</option>
+              <option value="busy">Busy</option>
+            </select>
+          </label>
+        </div>
+      </article>
+
+      <section className="mt-4 overflow-hidden rounded-[26px] border border-app-border/80 bg-white shadow-[0_12px_30px_rgba(21,67,91,0.05)]">
+        <div className="border-b border-app-border/80 px-4 py-4 sm:px-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-app-muted">
+              <span className="font-semibold text-brand-700">{filteredRows.length}</span>{" "}
+              students in the current view
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2">
+            {[
+              {
+                key: "available" as const,
+                label: "Available",
+                count: availableNowRows.length,
+                activeClass: "bg-[#eef7f2] text-[#1f7a45] border-[#cfe7d8]",
+              },
+              {
+                key: "busy" as const,
+                label: "Busy",
+                count: busyNowRows.length,
+                activeClass: "bg-[#f9ece8] text-[#b0442f] border-[#f1d2ca]",
+              },
+              {
+                key: "upcoming" as const,
+                label: "Upcoming Absentees",
+                count: upcomingAbsenceRows.length,
+                activeClass: "bg-[#eef6f8] text-brand-700 border-[#d7e5ea]",
+              },
+            ].map((tab) => {
+              const active = activeTab === tab.key;
+
+              return (
                 <button
-                  key={student.id}
-                  className="flex w-full items-center justify-between gap-3 rounded-[18px] border border-app-border bg-[#fbfcfd] px-4 py-3 text-left transition-colors hover:bg-white"
-                  onClick={() => setSelectedStudentId(student.id)}
+                  key={tab.key}
+                  className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+                    active
+                      ? tab.activeClass
+                      : "border-app-border bg-white text-app-muted hover:bg-[#f7fafb]"
+                  }`}
+                  onClick={() => setActiveTab(tab.key)}
                 >
-                  <div className="flex items-center gap-3">
-                    {avatarMap[student.registrationNumber] ? (
-                      <div className="relative h-11 w-11 overflow-hidden rounded-full bg-[#eaf1f5]">
-                        <Image
-                          src={avatarMap[student.registrationNumber]}
-                          alt={`${student.name} avatar`}
-                          fill
-                          sizes="44px"
-                          className="object-cover"
-                        />
-                      </div>
-                    ) : (
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#eaf1f5] text-[0.7rem] font-semibold text-brand-700">
-                        {student.name
-                          .split(" ")
-                          .map((part) => part[0])
-                          .join("")}
-                      </div>
-                    )}
-                    <div>
-                      <p className="text-[0.95rem] font-semibold leading-5 text-brand-700">
-                        {student.name}
-                      </p>
-                      <p className="text-xs text-app-muted">{student.reason}</p>
-                    </div>
-                  </div>
-
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eef7f2] px-3 py-1 text-xs font-semibold text-brand-700">
-                    <span className={`status-dot ${student.tone}`} aria-hidden="true" />
-                    {student.status}
+                  {tab.label}
+                  <span className="rounded-full bg-white/75 px-2 py-0.5 text-xs text-inherit">
+                    {tab.count}
                   </span>
                 </button>
-              ))}
+              );
+            })}
             </div>
-
-            <Link
-              href="/admin/students"
-              className="btn-secondary mt-5 flex w-full justify-center bg-white"
-            >
-              View all {filteredStudents.length} students
-            </Link>
-          </article>
-
-          <article className="rounded-[24px] border border-app-border bg-white px-5 py-5 shadow-[0_12px_30px_rgba(21,67,91,0.06)]">
-            <h3 className="text-[1.55rem] font-semibold tracking-[-0.04em] text-brand-700">
-              Upcoming Absences
-            </h3>
-
-            <div className="mt-5 space-y-5">
-              {upcomingAbsences.length === 0 ? (
-                <p className="text-sm text-app-muted">
-                  No upcoming absences recorded for this cohort.
-                </p>
-              ) : (
-                upcomingAbsences.slice(0, 2).map((item, index) => (
-                  <div key={item.id} className="flex gap-3">
-                    <div
-                      className={`mt-1 h-12 w-1 rounded-full ${
-                        index === 0 ? "bg-[#db5d4f]" : "bg-[#7d8d98]"
-                      }`}
-                    />
-                    <div>
-                      <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-app-muted">
-                        {formatDateLabel(item.dateLabel.split(" to ")[0])}
-                      </p>
-                      <p className="mt-1 text-[1rem] font-semibold text-brand-700">
-                        {item.title}
-                      </p>
-                      <p className="text-sm leading-6 text-app-muted">
-                        {item.subtitle}
-                      </p>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </article>
-
-          <article className="overflow-hidden rounded-[22px] bg-[linear-gradient(160deg,#143b4a_0%,#1f5467_100%)] px-5 py-5 text-white shadow-[0_18px_35px_rgba(20,59,74,0.24)]">
-            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#c4dde6]">
-              Network Capacity
-            </p>
-            <p className="mt-3 text-[3rem] font-semibold leading-none tracking-[-0.06em]">
-              {heatmap.capacityPercent}%
-            </p>
-            <p className="mt-3 max-w-[14rem] text-sm leading-6 text-[#d4e6ec]">
-              Students are most available on {statSummary.bestDay}s in the
-              current cohort view.
-            </p>
-          </article>
+          </div>
         </div>
 
-        <div className="rounded-[26px] border border-app-border bg-white px-5 py-5 shadow-[0_12px_30px_rgba(21,67,91,0.06)] sm:px-6">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <h2 className="text-[2.1rem] font-semibold tracking-[-0.05em] text-brand-700">
-                Weekly Availability Forecast
-              </h2>
-              <p className="mt-2 text-[0.98rem] leading-7 text-app-muted">
-                Heatmap based on academic schedules and reported leave.
-              </p>
-            </div>
+        <div className="p-0">
+          {activeTab === "available" ? (
+            <StudentQueueCard
+              title="Available Queue"
+              count={availableNowRows.length}
+              accent="available"
+              rows={pagedAvailableRows}
+              avatarMap={avatarMap}
+              onSelect={setSelectedStudentId}
+              emptyState="No students are currently available in this view. Try widening the filters or resetting the search."
+              page={safeAvailablePage}
+              totalPages={availableTotalPages}
+              onPrevPage={() => setAvailablePage((current) => Math.max(1, current - 1))}
+              onNextPage={() =>
+                setAvailablePage((current) => Math.min(availableTotalPages, current + 1))
+              }
+            />
+          ) : null}
 
-            <div className="flex items-center gap-4 text-xs font-semibold text-app-muted">
-              <span className="inline-flex items-center gap-2">
-                <span className="status-dot busy" />
-                Busy
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <span className="status-dot available" />
-                Free
-              </span>
-            </div>
-          </div>
+          {activeTab === "busy" ? (
+            <StudentQueueCard
+              title="Busy In Class / Unavailable"
+              count={busyNowRows.length}
+              accent="busy"
+              rows={pagedBusyRows}
+              avatarMap={avatarMap}
+              onSelect={setSelectedStudentId}
+              emptyState="Nobody is currently blocked in this view. The queue is clear."
+              page={safeBusyPage}
+              totalPages={busyTotalPages}
+              onPrevPage={() => setBusyPage((current) => Math.max(1, current - 1))}
+              onNextPage={() =>
+                setBusyPage((current) => Math.min(busyTotalPages, current + 1))
+              }
+            />
+          ) : null}
 
-          {viewMode === "grid" ? (
-            <div className="mt-8 overflow-x-auto">
-              <div className="grid min-w-[560px] grid-cols-[74px_repeat(7,minmax(0,1fr))] gap-2.5 text-center">
-                <div />
-                {heatmap.days.map((day) => (
-                  <div
-                    key={day}
-                    className="pb-3 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#8ca1ac]"
-                  >
-                    {day}
-                  </div>
-                ))}
-
-                {heatmap.times.map((time, rowIndex) => (
-                  <div key={time} className="contents">
-                    <div className="flex items-center justify-end pr-3 text-[0.76rem] font-semibold text-[#8ca1ac]">
-                      {time}
-                    </div>
-                    {heatmap.cells[rowIndex].map((cell, columnIndex) => (
-                      <button
-                        key={`${time}-${heatmap.days[columnIndex]}`}
-                        className={`availability-cell ${
-                          cell === "free"
-                            ? "free"
-                            : cell === "mixed"
-                              ? "mixed"
-                              : cell === "busy"
-                                ? "busy"
-                                : "border border-dashed border-app-border bg-white"
-                        }`}
-                        title={`${heatmap.days[columnIndex]} ${time}`}
-                        onClick={() =>
-                          setSelectedWindow({
-                            dayOrder: columnIndex + 1,
-                            dayLabel: AVAILABILITY_DAY_LABELS[columnIndex],
-                            timeLabel: time,
-                          })
-                        }
-                      />
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="mt-8 grid gap-4 md:grid-cols-2">
-              {upcomingAbsences.length === 0 ? (
-                <div className="soft-stat md:col-span-2">
-                  <p className="text-sm text-app-muted">
-                    No upcoming absence windows are currently recorded.
-                  </p>
-                </div>
-              ) : (
-                upcomingAbsences.map((item) => (
-                  <div key={item.id} className="soft-stat">
-                    <p className="muted-label">
-                      {formatDateLabel(item.dateLabel.split(" to ")[0])}
-                    </p>
-                    <p className="mt-2 text-lg font-semibold text-brand-700">
-                      {item.title}
-                    </p>
-                    <p className="mt-2 text-sm text-app-muted">
-                      {item.subtitle}
-                    </p>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-
-          <div className="mt-6 grid gap-4 lg:grid-cols-2">
-            <div className="soft-stat">
-              <p className="muted-label">Strategy Tip</p>
-              <p className="mt-3 text-sm leading-6 text-app-muted">
-                {insightSummary.strategy}
-              </p>
-            </div>
-            <div className="soft-stat">
-              <p className="muted-label">Constraint Alert</p>
-              <p className="mt-3 text-sm leading-6 text-app-muted">
-                {insightSummary.constraint}
-              </p>
-            </div>
-          </div>
-
-          {showInspector ? (
-            <div className="mt-6 grid gap-4 lg:grid-cols-[1.08fr_0.92fr]">
-              <article className="soft-stat">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="muted-label">Selected Window</p>
-                    <h3 className="mt-2 text-xl font-semibold text-brand-700">
-                      {selectedWindow
-                        ? `${selectedWindow.dayLabel} · ${selectedWindow.timeLabel}`
-                        : "Window not selected"}
-                    </h3>
-                  </div>
-                  {selectedWindow ? <span className="chip">Live Drilldown</span> : null}
-                </div>
-
-                {selectedWindow ? (
-                  <div className="mt-4 space-y-3">
-                    {selectedWindowBreakdown.slice(0, 4).map((student) => (
-                      <button
-                        key={student.registrationNumber}
-                        className="flex w-full items-center justify-between gap-3 rounded-[16px] border border-app-border bg-white px-4 py-3 text-left"
-                        onClick={() => setSelectedStudentId(student.id)}
-                      >
-                        <div>
-                          <p className="text-sm font-semibold text-brand-700">
-                            {student.name}
-                          </p>
-                          <p className="text-xs text-app-muted">{student.reason}</p>
-                        </div>
-                        <span className="chip">
-                          <span
-                            className={`status-dot ${student.tone}`}
-                            aria-hidden="true"
-                          />
-                          {student.status}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="mt-4 text-sm leading-6 text-app-muted">
-                    Click a heatmap block to inspect the exact students affected
-                    in that time slot.
-                  </p>
-                )}
-              </article>
-
-              <article className="soft-stat">
-                <p className="muted-label">Student Snapshot</p>
-                {selectedStudentSummary ? (
-                  <div className="mt-4 space-y-3">
-                    <div>
-                      <h3 className="text-xl font-semibold text-brand-700">
-                        {selectedStudentSummary.name}
-                      </h3>
-                      <p className="mt-1 text-sm text-app-muted">
-                        {selectedStudentSummary.program} ·{" "}
-                        {selectedStudentSummary.department}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <span className="chip">
-                        {selectedStudentSummary.registrationNumber}
-                      </span>
-                      <span className="chip">
-                        Semester {selectedStudentSummary.semester || "N/A"}
-                      </span>
-                      <span className="chip">{selectedStudentSummary.status}</span>
-                    </div>
-                    <p className="text-sm leading-6 text-app-muted">
-                      {selectedStudentSummary.reason}
-                    </p>
-                  </div>
-                ) : (
-                  <p className="mt-4 text-sm leading-6 text-app-muted">
-                    Select a student from the list or a slot breakdown to inspect
-                    individual details.
-                  </p>
-                )}
-              </article>
-            </div>
+          {activeTab === "upcoming" ? (
+            <UpcomingAbsencesPanel
+              rows={upcomingAbsenceRows}
+              onSelect={setSelectedStudentId}
+            />
           ) : null}
         </div>
-      </div>
+      </section>
+
+      {selectedStudentSummary ? (
+        <StudentDetailsModal
+          summary={selectedStudentSummary}
+          avatarUrl={avatarMap[selectedStudentSummary.registrationNumber]}
+          onClose={() => setSelectedStudentId(null)}
+        />
+      ) : null}
     </section>
   );
 }
