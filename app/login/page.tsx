@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -223,8 +224,15 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-[#dddddd]/40 via-[#fafafa] to-[#e1e1e1]/40">
       <div className="w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-xl p-6 sm:p-8">
-        <div className="w-12 h-12 bg-[#4e4e4e] rounded-xl flex items-center justify-center text-white text-xl mx-auto mb-4">
-          🎓
+        <div className="mx-auto mb-4 flex h-16 w-48 items-center justify-center overflow-hidden">
+          <Image
+            src="/image%2014.png"
+            alt="Icebrkr"
+            width={192}
+            height={64}
+            className="h-full w-full object-contain"
+            priority
+          />
         </div>
 
         <h1 className="text-center text-lg font-semibold text-[#2b2b2b]">
