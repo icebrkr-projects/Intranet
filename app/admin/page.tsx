@@ -90,7 +90,7 @@ export default function AdminDashboard() {
           <button className="flex items-center gap-2 px-5 py-2.5 bg-white border rounded-xl text-sm font-semibold shadow-sm" style={{ borderColor: "#d5d5d5", color: "#505050" }}>
             <TrendingUp className="w-4 h-4" /> Last 30 Days
           </button>
-          <button className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white shadow-sm" style={{ background: "linear-gradient(135deg, #7d7d7d, #505050)" }}>
+          <button className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white shadow-sm" style={{ background: "linear-gradient(135deg, var(--green-700), var(--green-500))" }}>
             <Download className="w-4 h-4" /> Export Report
           </button>
         </div>
@@ -117,12 +117,12 @@ export default function AdminDashboard() {
               <div key={i} className="flex-1 flex flex-col items-center group">
                 <div className="w-full flex justify-center items-end h-full px-2 md:px-4">
                     <div 
-                      className="w-full rounded-full relative overflow-hidden transition-colors" style={{ height: '100%', background: '#eaeaea' }}
+                      className="w-full rounded-full relative overflow-hidden transition-colors" style={{ height: '100%', background: 'var(--green-100)' }}
                     >
                         <div 
-                          className="absolute bottom-0 w-full rounded-full transition-all duration-700 ease-out" style={{ height: `${c.attendance_percentage}%`, background: 'linear-gradient(to top, #505050, #7d7d7d)' }}
+                          className="absolute bottom-0 w-full rounded-full transition-all duration-700 ease-out" style={{ height: `${c.attendance_percentage}%`, background: 'linear-gradient(to top, var(--green-700), var(--green-500))' }}
                         >
-                            <div className="absolute top-2 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 text-white text-[10px] py-1 px-2 rounded-md shadow-xl -translate-y-full" style={{ background: "#505050" }}>
+                            <div className="absolute top-2 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 text-white text-[10px] py-1 px-2 rounded-md shadow-xl -translate-y-full" style={{ background: "var(--green-700)" }}>
                                 {c.attendance_percentage}%
                             </div>
                         </div>
@@ -137,18 +137,18 @@ export default function AdminDashboard() {
         </div>
 
         {/* Domain Distribution Card */}
-        <div className="p-8 rounded-[2rem] text-white flex flex-col justify-between shadow-2xl" style={{ background: "linear-gradient(135deg, #505050, #7d7d7d)" }}>
+        <div className="p-8 rounded-[2rem] text-white flex flex-col justify-between shadow-2xl" style={{ background: "linear-gradient(135deg, var(--green-700), var(--green-500))" }}>
           <div>
             <h3 className="text-xl font-bold">Domain Distribution</h3>
-            <p className="text-slate-400 text-sm mt-1">Overall academic engagement metrics</p>
+            <p className="text-slate-100 text-sm mt-1">Overall academic engagement metrics</p>
             
             <div className="mt-10">
                 <div className="flex justify-between text-xs font-bold uppercase tracking-widest mb-3">
                     <span>Attendance Rate</span>
-                    <span style={{ color: "#bfbfbf" }}>{avgAttendance}%</span>
+                    <span style={{ color: "rgba(255,255,255,0.95)" }}>{avgAttendance}%</span>
                 </div>
-                <div className="h-2 w-full rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.2)" }}>
-                    <div className="h-full rounded-full" style={{ width: `${avgAttendance}%`, background: "#bfbfbf" }} />
+                <div className="h-2 w-full rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.25)" }}>
+                    <div className="h-full rounded-full" style={{ width: `${avgAttendance}%`, background: "var(--green-100)" }} />
                 </div>
             </div>
 
@@ -192,7 +192,7 @@ export default function AdminDashboard() {
               <div className="text-right">
                 <p className="text-sm font-black" style={{ color: "#262626" }}>{c.attendance_percentage}%</p>
                 <div className="h-1 w-16 bg-slate-100 rounded-full mt-2 overflow-hidden">
-                    <div className="h-full rounded-full" style={{ width: `${c.attendance_percentage}%`, background: "#6a6a6a" }} />
+                    <div className="h-full rounded-full" style={{ width: `${c.attendance_percentage}%`, background: "var(--green-600)" }} />
                 </div>
               </div>
             </div>
@@ -218,11 +218,11 @@ function StatCard({ title, value, icon: Icon, badge }: any) {
   return (
     <div className="bg-white p-6 rounded-[1.5rem] border border-slate-100 shadow-sm flex flex-col justify-between min-h-[160px]">
       <div className="flex justify-between items-start">
-        <div className="p-3 border rounded-2xl" style={{ background: "#fafafa", borderColor: "#d5d5d5", color: "#505050" }}>
+        <div className="p-3 border rounded-2xl" style={{ background: "var(--green-50)", borderColor: "var(--green-200)", color: "var(--green-700)" }}>
           <Icon className="w-5 h-5" />
         </div>
         {badge && (
-          <span className={`text-[10px] font-bold px-2 py-1 rounded-lg uppercase ${badge === 'LIVE' ? '' : ''}`} style={{ background: badge === 'LIVE' ? '#eaeaea' : '#eeeeee', color: badge === 'LIVE' ? '#7d7d7d' : '#6a6a6a' }}>
+          <span className={`text-[10px] font-bold px-2 py-1 rounded-lg uppercase ${badge === 'LIVE' ? '' : ''}`} style={{ background: badge === 'LIVE' ? 'var(--green-100)' : 'var(--green-50)', color: badge === 'LIVE' ? 'var(--green-700)' : 'var(--green-600)' }}>
             {badge}
           </span>
         )}

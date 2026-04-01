@@ -99,13 +99,13 @@ function initials(name: string) {
 }
 
 const GRAD = [
-  "linear-gradient(135deg,#7d7d7d 0%,#bfbfbf 100%)",
-  "linear-gradient(135deg,#868686 0%,#bcbcbc 100%)",
-  "linear-gradient(135deg,#444444 0%,#a2a2a2 100%)",
-  "linear-gradient(135deg,#646464 0%,#a7a7a7 100%)",
-  "linear-gradient(135deg,#505050 0%,#7d7d7d 100%)",
-  "linear-gradient(135deg,#4e4e4e 0%,#767676 100%)",
-  "linear-gradient(135deg,#3e3e3e 0%,#6c6c6c 100%)",
+  "linear-gradient(135deg,var(--green-700) 0%,var(--green-500) 100%)",
+  "linear-gradient(135deg,var(--green-800) 0%,var(--green-600) 100%)",
+  "linear-gradient(135deg,var(--green-900) 0%,var(--green-500) 100%)",
+  "linear-gradient(135deg,var(--green-600) 0%,var(--green-300) 100%)",
+  "linear-gradient(135deg,var(--green-700) 0%,var(--green-400) 100%)",
+  "linear-gradient(135deg,var(--green-800) 0%,var(--green-300) 100%)",
+  "linear-gradient(135deg,var(--green-700) 0%,var(--green-200) 100%)",
 ];
 function avatarGrad(name: string) {
   let h = 0;
@@ -114,12 +114,12 @@ function avatarGrad(name: string) {
 }
 
 const DEPT_STYLE: Record<string, { bg: string; text: string; dot: string }> = {
-  "Computer Science":       { bg: "rgba(125,125,125,0.10)",  text: "#646464", dot: "#7d7d7d" },
-  "Information Technology": { bg: "rgba(134,134,134,0.10)", text: "#575757", dot: "#868686" },
-  "Data Science":           { bg: "rgba(191,191,191,0.12)", text: "#7d7d7d", dot: "#bfbfbf" },
-  "Cyber Security":         { bg: "rgba(67,67,67,0.10)",   text: "#363636", dot: "#434343" },
-  "Software Engineering":   { bg: "rgba(125,125,125,0.08)",  text: "#7d7d7d", dot: "#a7a7a7" },
-  "Electronics":            { bg: "rgba(191,191,191,0.12)", text: "#7d7d7d", dot: "#bfbfbf" },
+  "Computer Science":       { bg: "rgba(39,189,102,0.12)",  text: "var(--green-700)", dot: "var(--green-600)" },
+  "Information Technology": { bg: "rgba(39,189,102,0.10)", text: "var(--green-700)", dot: "var(--green-500)" },
+  "Data Science":           { bg: "rgba(46,168,81,0.12)",  text: "var(--green-700)", dot: "var(--green-400)" },
+  "Cyber Security":         { bg: "rgba(34,139,69,0.12)",  text: "var(--green-900)", dot: "var(--green-700)" },
+  "Software Engineering":   { bg: "rgba(39,189,102,0.08)", text: "var(--green-700)", dot: "var(--green-500)" },
+  "Electronics":            { bg: "rgba(45,153,72,0.12)", text: "var(--green-700)", dot: "var(--green-400)" },
 };
 function deptStyle(dept: string) {
   for (const k of Object.keys(DEPT_STYLE)) {
@@ -214,23 +214,24 @@ const CSS = `
   .ib-sb {
     width: 210px;
     flex-shrink: 0;
-    background: #fff;
+    background: var(--app-surface);
     border-radius: 16px;
-    border: 1px solid #ebebeb;
-    box-shadow: 0 6px 20px rgba(56,56,56,.07);
+    border: 1px solid var(--app-border);
+    box-shadow: 0 6px 20px rgba(39,189,102,0.12);
     position: sticky;
     top: 16px;
     padding: 14px;
     animation: ibFadeUp .35s .1s both ease;
   }
   .ib-sb-section-title {
-    font-size:7.5px; font-weight:700; color:#a5a5a5;
+    font-size:7.5px; font-weight:700; color:var(--app-muted);
     text-transform:uppercase; letter-spacing:.15em; margin-bottom:5px;
   }
   .ib-radio {
     display:flex; align-items:center; gap:7px; cursor:pointer;
     padding:4px 6px; border-radius:7px;
     border:1px solid transparent; transition:all .1s;
+    background: var(--app-surface);
   }
   .ib-radio:hover { transform: translateX(2px); }
   .ib-dot {
@@ -256,22 +257,22 @@ const CSS = `
   .ib-chip {
     padding:4px 10px; border-radius:999px; font-size:11px;
     font-weight:600; cursor:pointer;
-    border:1.5px solid #ebebeb; background:#fff; color:#434343;
+    border:1.5px solid var(--app-border); background:var(--app-surface); color:var(--app-text);
     transition:all .12s; font-family:inherit;
   }
-  .ib-chip-av  { background:rgba(125,125,125,.1);  border-color:#D9660044; color:#7d7d7d; }
-  .ib-chip-ok  { background:rgba(134,134,134,.1); border-color:#27BD6644; color:#575757; }
-  .ib-chip-no  { background:rgba(67,67,67,.07);  border-color:#D0002644; color:#363636; }
-  .ib-chip-dom { background:rgba(125,125,125,.1);  border-color:#D9660044; color:#7d7d7d; }
+  .ib-chip-av  { background:rgba(39,189,102,.08);  border-color:rgba(39,189,102,.24); color:var(--green-700); }
+  .ib-chip-ok  { background:rgba(39,189,102,.12);  border-color:rgba(39,189,102,.32); color:var(--green-700); }
+  .ib-chip-no  { background:rgba(221,57,42,.12);  border-color:rgba(220,0,45,.32); color:var(--red-700); }
+  .ib-chip-dom { background:rgba(39,189,102,.08);  border-color:rgba(39,189,102,.24); color:var(--green-700); }
 
   /* ── Table panel ── */
   .ib-panel {
     flex: 1;
     min-width: 0;
-    background: #fff;
+    background: var(--app-surface);
     border-radius: 16px;
-    border: 1px solid #ebebeb;
-    box-shadow: 0 6px 20px rgba(56,56,56,.07);
+    border: 1px solid var(--app-border);
+    box-shadow: 0 6px 20px rgba(39,189,102,0.14);
     display: flex;
     flex-direction: column;
     animation: ibFadeUp .35s .15s both ease;
@@ -306,12 +307,12 @@ const CSS = `
   }
 
   .ib-row { transition:background .1s; cursor:pointer; }
-  .ib-row:hover { background:rgba(125,125,125,.04) !important; }
+  .ib-row:hover { background:rgba(39,189,102,0.12) !important; }
   .ib-row:hover .ib-accent { opacity:1; transform:scaleY(1); }
   .ib-accent {
     position:absolute; left:0; top:10%; height:80%;
     width:3px; border-radius:0 3px 3px 0;
-    background:linear-gradient(180deg,#7d7d7d,#bfbfbf);
+    background:linear-gradient(180deg,var(--green-700),var(--green-400));
     opacity:0; transform:scaleY(.4);
     transition:opacity .1s, transform .1s;
   }
@@ -327,19 +328,19 @@ const CSS = `
 
   .ib-search {
     padding:6px 11px 6px 30px;
-    border:1px solid #ebebeb; border-radius:999px;
+    border:1px solid var(--app-border); border-radius:999px;
     font-size:11px; font-family:inherit;
-    color:#262626; background:#f9f9f9; outline:none;
+    color:var(--app-text); background:var(--app-panel); outline:none;
     transition:border .12s, box-shadow .12s; width:100%;
   }
-  .ib-search:focus { border-color:#7d7d7d; box-shadow:0 0 0 3px rgba(125,125,125,.1); }
+  .ib-search:focus { border-color: var(--green-600); box-shadow:0 0 0 3px rgba(39,189,102,.16); }
 
   .ib-expbtn {
     width:100%; padding:7px 0; border-radius:9px; border:none;
-    background:linear-gradient(135deg,#7d7d7d,#a7a7a7);
+    background:linear-gradient(135deg,var(--green-700),var(--green-500));
     color:#fff; font-size:11px; font-weight:700; cursor:pointer;
     display:flex; align-items:center; justify-content:center; gap:5px;
-    box-shadow:0 4px 12px rgba(125,125,125,.28);
+    box-shadow:0 4px 12px rgba(39,189,102,.30);
     font-family:inherit; transition:all .15s;
   }
   .ib-expbtn:active { transform:scale(.97); }
@@ -465,7 +466,7 @@ function ProfileModal({ student, onClose }: { student: StudentRow; onClose: () =
     <div className="ib-bd" onClick={onClose}>
       <div className="ib-mc" onClick={(e) => e.stopPropagation()}>
         <div style={{
-          background: "linear-gradient(135deg,#505050 0%,#7d7d7d 100%)",
+          background: "linear-gradient(135deg,var(--green-700) 0%,var(--green-500) 100%)",
           padding: "20px 20px 16px", borderRadius: "20px 20px 0 0", position: "relative",
         }}>
           <button onClick={onClose} className="ib-xbtn">×</button>
@@ -483,13 +484,13 @@ function ProfileModal({ student, onClose }: { student: StudentRow; onClose: () =
               <span style={{
                 display: "inline-flex", alignItems: "center", gap: 4, marginTop: 5,
                 padding: "2px 8px", borderRadius: 999,
-                background: student.avail === "available" ? "rgba(134,134,134,.22)" : "rgba(255,255,255,.1)",
-                color: student.avail === "available" ? "#bcbcbc" : "rgba(255,255,255,.55)",
+                background: student.avail === "available" ? "rgba(39,189,102,0.24)" : "rgba(39,189,102,0.12)",
+                color: student.avail === "available" ? "var(--green-700)" : "var(--green-100)",
                 fontSize: 10, fontWeight: 600,
               }}>
                 <span className={student.avail === "available" ? "ib-pulse" : ""} style={{
                   width: 5, height: 5, borderRadius: "50%",
-                  background: student.avail === "available" ? "#868686" : "#727272",
+                  background: student.avail === "available" ? "var(--green-600)" : "var(--green-300)",
                 }} />
                 {student.avail === "available" ? "Available Now" : "In Class"}
               </span>
@@ -506,10 +507,10 @@ function ProfileModal({ student, onClose }: { student: StudentRow; onClose: () =
             ))}
           </div>
           {faName !== "—" && (
-            <div style={{ background: "rgba(125,125,125,.05)", borderRadius: 11, padding: "11px 13px", border: "1px solid rgba(125,125,125,.12)" }}>
-              <p style={{ margin: "0 0 7px", fontSize: 7.5, fontWeight: 700, color: "#7d7d7d", textTransform: "uppercase", letterSpacing: ".13em" }}>Faculty Advisor</p>
+            <div style={{ background: "rgba(39,189,102,0.08)", borderRadius: 11, padding: "11px 13px", border: "1px solid rgba(39,189,102,0.2)" }}>
+              <p style={{ margin: "0 0 7px", fontSize: 7.5, fontWeight: 700, color: "var(--green-700)", textTransform: "uppercase", letterSpacing: ".13em" }}>Faculty Advisor</p>
               <div style={{ display: "flex", alignItems: "flex-start", gap: 9 }}>
-                <div style={{ width: 32, height: 32, borderRadius: "50%", background: "linear-gradient(135deg,#7d7d7d,#bfbfbf)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <div style={{ width: 32, height: 32, borderRadius: "50%", background: "linear-gradient(135deg,var(--green-700),var(--green-500))", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 7a3 3 0 100-6 3 3 0 000 6zm-5 8a5 5 0 0110 0H3z" fill="white" fillOpacity=".9" /></svg>
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -644,34 +645,33 @@ export default function AdminStudentsPage() {
         <p className="ib-sb-section-title">Domain</p>
         <div style={{ display: "flex", flexDirection: "column", gap: 2, marginBottom: 14 }}>
           {([
-            { val: "all",       label: "All Domains" },
-            { val: "Technical", label: "Technical" },
-            { val: "HR",        label: "HR" },
-            { val: "Marketing", label: "Marketing" },
-          ] as { val: DomainFilter; label: string }[]).map(({ val, label }) => {
-            const cs: Record<string, string> = { all: "#7d7d7d", Technical: "#7d7d7d", HR: "#868686", Marketing: "#7c7c7c" };
-            const c = cs[val]; const a = domainFilter === val;
+            { val: "all",       label: "All Domains", color: "#4f9e70" },
+            { val: "Technical", label: "Technical",   color: "#1C9752" },
+            { val: "HR",        label: "HR",          color: "#27BD66" },
+            { val: "Marketing", label: "Marketing",   color: "#8CD8A6" },
+          ] as { val: DomainFilter; label: string; color: string }[]).map(({ val, label, color }) => {
+            const a = domainFilter === val;
             return (
               <label key={val} className="ib-radio" onClick={() => { setDomainFilter(val); setPage(1); }}
-                style={{ background: a ? `${c}12` : "transparent", border: a ? `1px solid ${c}30` : "1px solid transparent" }}>
-                <span className="ib-dot" style={{ border: a ? `4px solid ${c}` : "1.5px solid #d4d4d4" }} />
-                <span style={{ fontSize: 11, fontWeight: a ? 700 : 500, color: a ? c : "#434343" }}>{label}</span>
+                style={{ background: a ? `${color}1a` : "transparent", border: a ? `1px solid ${color}33` : "1px solid transparent" }}>
+                <span className="ib-dot" style={{ border: a ? `4px solid ${color}` : "1.5px solid #d4d4d4" }} />
+                <span style={{ fontSize: 11, fontWeight: a ? 700 : 500, color: a ? color : "#434343" }}>{label}</span>
               </label>
             );
           })}
         </div>
-        <div style={{ height: 1, background: "#ebebeb", margin: "0 0 12px" }} />
+        <div style={{ height: 1, background: "var(--app-border)", margin: "0 0 12px" }} />
         <p className="ib-sb-section-title">Availability</p>
         <div style={{ display: "flex", flexDirection: "column", gap: 2, marginBottom: 14 }}>
           {([
-            { val: "all",           label: "All Students", color: "#7d7d7d" },
-            { val: "available",     label: "Available",    color: "#868686" },
-            { val: "not_available", label: "In Class",     color: "#434343" },
+            { val: "all",           label: "All Students", color: "#4f9e70" },
+            { val: "available",     label: "Available",    color: "#1C9752" },
+            { val: "not_available", label: "In Class",     color: "#27BD66" },
           ] as { val: "all" | "available" | "not_available"; label: string; color: string }[]).map(({ val, label, color }) => {
             const a = avFilter === val;
             return (
               <label key={val} className="ib-radio" onClick={() => { setAvFilter(val); setPage(1); }}
-                style={{ background: a ? `${color}12` : "transparent", border: a ? `1px solid ${color}30` : "1px solid transparent" }}>
+                style={{ background: a ? `${color}1a` : "transparent", border: a ? `1px solid ${color}33` : "1px solid transparent" }}>
                 <span className="ib-dot" style={{ border: a ? `4px solid ${color}` : "1.5px solid #d4d4d4" }} />
                 <span style={{ fontSize: 11, fontWeight: a ? 700 : 500, color: a ? color : "#434343" }}>{label}</span>
               </label>

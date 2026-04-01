@@ -437,8 +437,8 @@ export default function StudentDashboardPage() {
                     {availLabel}
                   </span>
                   {isVerified && (
-                    <span style={{ display:"inline-flex", alignItems:"center", gap:4, padding:"3px 10px", borderRadius:999, background:"rgba(255,255,255,0.12)", color:"#8CD8A6", fontSize:11, fontWeight:700 }}>
-                      <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#8CD8A6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    <span style={{ display:"inline-flex", alignItems:"center", gap:4, padding:"3px 10px", borderRadius:999, background:"rgba(38,156,108,0.18)", color:"var(--green-700)", fontSize:11, fontWeight:700 }}>
+                      <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="var(--green-700)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
                       Verified
                     </span>
                   )}
@@ -460,7 +460,7 @@ export default function StudentDashboardPage() {
               ].map(st => (
                 <div key={st.label} style={{ textAlign:"center", padding:"12px 18px", background:"rgba(255,255,255,0.08)", borderRadius:14, border:"1px solid rgba(255,255,255,0.1)" }}>
                   <p style={{ margin:0, fontSize:22, fontWeight:800, color:"#fff", letterSpacing:"-0.04em" }}>{st.value}</p>
-                  <p style={{ margin:"3px 0 0", fontSize:10, color:"rgba(255,255,255,0.55)", textTransform:"uppercase", letterSpacing:"0.1em" }}>{st.label}</p>
+                  <p style={{ margin:"3px 0 0", fontSize:10, color:"rgba(255,255,255,0.75)", textTransform:"uppercase", letterSpacing:"0.1em" }}>{st.label}</p>
                 </div>
               ))}
             </div>
@@ -476,11 +476,11 @@ export default function StudentDashboardPage() {
             {/* Student Info Card */}
             <div
               className="sp-card"
-              style={{ background:"#fff", borderRadius:20, border:"1px solid #e5e5e5", boxShadow:"0 8px 28px rgba(0,0,0,0.07)", overflow:"hidden", animationDelay:"0.06s" }}
+              style={{ background:"var(--app-surface)", borderRadius:20, border:"1px solid var(--app-border)", boxShadow:"0 8px 28px rgba(0,0,0,0.07)", overflow:"hidden", animationDelay:"0.06s" }}
             >
               <div style={{ padding:"18px 22px 0" }}>
-                <p style={{ margin:0, fontSize:9, fontWeight:800, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.15em" }}>Student Information</p>
-                <h2 style={{ margin:"3px 0 0", fontSize:15, fontWeight:800, color:"#000000" }}>Your Profile</h2>
+                <p style={{ margin:0, fontSize:9, fontWeight:800, color:"var(--app-muted)", textTransform:"uppercase", letterSpacing:"0.15em" }}>Student Information</p>
+                <h2 style={{ margin:"3px 0 0", fontSize:15, fontWeight:800, color:"var(--brand-700)" }}>Your Profile</h2>
               </div>
 
               <div style={{ padding:"16px 22px 22px" }}>
@@ -495,9 +495,9 @@ export default function StudentDashboardPage() {
                     { label:"Specialization",      value: spec },
                     { label:"Mobile",              value: mobile },
                   ].map(f => (
-                    <div key={f.label} style={{ background:"#f9f9f9", borderRadius:12, padding:"11px 14px", border:"1px solid #e5e5e5" }}>
-                      <p style={{ margin:0, fontSize:9, fontWeight:700, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.12em" }}>{f.label}</p>
-                      <p style={{ margin:"4px 0 0", fontSize:13, fontWeight:600, color: (f as any).highlight ? "#1D7942" : "#000000" }}>{f.value}</p>
+                    <div key={f.label} style={{ background:"var(--app-panel)", borderRadius:12, padding:"11px 14px", border:"1px solid var(--app-border)" }}>
+                      <p style={{ margin:0, fontSize:9, fontWeight:700, color:"var(--app-muted)", textTransform:"uppercase", letterSpacing:"0.12em" }}>{f.label}</p>
+                      <p style={{ margin:"4px 0 0", fontSize:13, fontWeight:600, color: (f as any).highlight ? "var(--green-700)" : "var(--app-text)" }}>{f.value}</p>
                     </div>
                   ))}
                 </div>
