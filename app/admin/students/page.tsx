@@ -1,15 +1,73 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
-import {
-  extractAcademicDayStatusRows,
-  getAcademicDayStatus,
-  type AcademicDayStatus,
-} from "@/lib/academic-calendar";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { RefreshCw } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
-type AvailStatus = "available" | "not_available";
+// ─── Academic calendar (inline — no external lib needed) ──────────────────────
+type AcademicDayStatus = {
+  date: string;
+  dayOrder: number | null;
+  isHoliday: boolean;
+  title: string | null;
+  source: "planner" | "unknown";
+};
+
+// Your data stores day_order as a scalar on attendance, not a planner array.
+// This returns [] so the shared map stays empty; getAcademicDayStatus reads
+// attendance.day_order directly per-student instead.
+function extractAcademicDayStatusRows(_data: any): Array<{
+  date: string;
+  day_order: number | null;
+  is_holiday: boolean;
+  title: string | null;
+}> {
+  return [];
+}
+
+function getAcademicDayStatus(
+  studentData: any,
+  academicDayMap?: Map<string, AcademicDayStatus>,
+  now: Date = new Date(),
+): AcademicDayStatus {
+  const dateKey = now.toISOString().slice(0, 10);
+
+  // Map will always be empty for this data shape, but keep the check.
+  if (academicDayMap?.has(dateKey)) return academicDayMap.get(dateKey)!;
+
+  // data.attendance.day_order is the scalar day order (e.g. 3, 4 …)
+  try {
+    const raw = studentData?.attendance?.day_order;
+    const dayOrder =
+      raw !== null && raw !== undefined && !Number.isNaN(Number(raw))
+        ? Number(raw)
+        : null;
+
+    if (dayOrder !== null && dayOrder > 0) {
+      return {
+        date: dateKey,
+        dayOrder,
+        isHoliday: false,
+        title: null,
+        source: "planner",
+      };
+    }
+  } catch {
+    /* fall through */
+  }
+
+  return {
+    date: dateKey,
+    dayOrder: null,
+    isHoliday: false,
+    title: null,
+    source: "unknown",
+  };
+}
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+type AvailStatus = "available" | "in_class" | "busy";
 type DomainFilter = "all" | "Technical" | "HR" | "Marketing";
 
 interface StudentRow {
@@ -19,8 +77,11 @@ interface StudentRow {
   avail: AvailStatus;
   availReason?: string;
   availEnd?: string;
+  domain: string;
+  domainBucket: DomainFilter | null;
 }
 
+// ─── Timetable grids ──────────────────────────────────────────────────────────
 const PERIODS = [
   { period: 1,  start: "08:00", end: "08:50" },
   { period: 2,  start: "08:50", end: "09:40" },
@@ -52,6 +113,26 @@ const BATCH2_GRID: Record<number, Record<number, string>> = {
   5: { 1:"P41",2:"P42",3:"P43",4:"P44",5:"P45",6:"E",7:"E",8:"C",9:"F",10:"D",11:"L51",12:"L52" },
 };
 
+// ─── Domain bucketing ─────────────────────────────────────────────────────────
+const TECHNICAL_KEYWORDS = [
+  "artificial intelligence","machine learning","web dev","frontend","backend",
+  "fullstack","full stack","cyber","software","data","cloud","devops",
+  "mobile","android","ios","ui/ux","ux","ui","design","blockchain",
+  "embedded","iot","computer vision","nlp","deep learning","ml",
+];
+const HR_KEYWORDS        = ["hr","human resource","recruitment","people","talent"];
+const MARKETING_KEYWORDS = ["marketing","growth","brand","content","social media","seo","digital"];
+
+function bucketDomain(domain: string): DomainFilter | null {
+  if (!domain || domain === "—") return null;
+  const d = domain.toLowerCase();
+  if (HR_KEYWORDS.some((k) => d.includes(k)))        return "HR";
+  if (MARKETING_KEYWORDS.some((k) => d.includes(k))) return "Marketing";
+  if (TECHNICAL_KEYWORDS.some((k) => d.includes(k))) return "Technical";
+  return null;
+}
+
+// ─── Timetable helpers ────────────────────────────────────────────────────────
 function getActiveSlot(dayOrder: number, batch: string): string | null {
   const now = new Date();
   const cur = now.getHours() * 60 + now.getMinutes();
@@ -70,32 +151,69 @@ function normalizeSlot(slot: string): string {
   return slot.replace(/\s+/g, "").toUpperCase();
 }
 
-function computeAvailability(
+function isInClass(
   studentData: any,
   academicDayMap?: Map<string, AcademicDayStatus>,
-): AvailStatus {
+): boolean {
   try {
     const academicDay = getAcademicDayStatus(studentData, academicDayMap, new Date());
-    const dayOrder = academicDay.isHoliday ? null : academicDay.dayOrder;
-    const batch = studentData?.timetable?.student_info?.batch ?? "1";
+    if (academicDay.isHoliday) return false;
+    const dayOrder = academicDay.dayOrder;
+    if (!dayOrder) return false;
+    const batch   = studentData?.timetable?.student_info?.batch ?? "1";
     const courses: any[] = studentData?.timetable?.courses ?? [];
-    if (!dayOrder || courses.length === 0) return "available";
+    if (courses.length === 0) return false;
     const activeSlot = getActiveSlot(Number(dayOrder), String(batch));
-    if (!activeSlot) return "available";
-    const hasClass = courses.some((c: any) => {
-      const raw = normalizeSlot(c.slot ?? "");
+    if (!activeSlot) return false;
+    return courses.some((c: any) => {
+      const raw    = normalizeSlot(c.slot ?? "");
       const active = normalizeSlot(activeSlot);
       return raw === active || raw.startsWith(active) || active.startsWith(raw.replace(/-+$/, ""));
     });
-    return hasClass ? "not_available" : "available";
-  } catch { return "available"; }
+  } catch { return false; }
 }
 
+// ─── Availability DB check ────────────────────────────────────────────────────
+type AvailRec = {
+  status: string;
+  start_date: string | null;
+  end_date: string | null;
+  reason: string | null;
+  custom_reason: string | null;
+};
+
+function checkBusy(
+  regNo: string,
+  availabilityMap: Map<string, AvailRec>,
+): { busy: boolean; reason?: string; endDate?: string } {
+  const rec = availabilityMap.get(regNo);
+  if (!rec || rec.status !== "not_available") return { busy: false };
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const start = rec.start_date ? new Date(rec.start_date) : null;
+  const end   = rec.end_date   ? new Date(rec.end_date)   : null;
+  if (start) start.setHours(0, 0, 0, 0);
+  if (end)   end.setHours(0, 0, 0, 0);
+  const active = (!start || today >= start) && (!end || today <= end);
+  if (!active) return { busy: false };
+  return {
+    busy: true,
+    reason: rec.custom_reason || rec.reason || undefined,
+    endDate: rec.end_date || undefined,
+  };
+}
+
+// ─── Misc helpers ─────────────────────────────────────────────────────────────
 function dig(obj: any, path: string, fallback: any = "") {
   return path.split(".").reduce((o: any, k: string) => (o != null ? o[k] : undefined), obj) ?? fallback;
 }
+function s2(v: any): string {
+  return v && typeof v === "object" ? (v.name || JSON.stringify(v)) : String(v || "—");
+}
 function initials(name: string) {
   return name.split(" ").slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
+}
+function formatTime(d: Date) {
+  return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
 const GRAD = [
@@ -113,31 +231,21 @@ function avatarGrad(name: string) {
   return GRAD[Math.abs(h) % GRAD.length];
 }
 
-const DEPT_STYLE: Record<string, { bg: string; text: string; dot: string }> = {
-  "Computer Science":       { bg: "rgba(40,91,108,0.10)",  text: "#1e5c6e", dot: "#285b6c" },
-  "Information Technology": { bg: "rgba(39,189,102,0.10)", text: "#1D7942", dot: "#27BD66" },
-  "Data Science":           { bg: "rgba(73,166,217,0.12)", text: "#1a5c72", dot: "#49a6d9" },
-  "Cyber Security":         { bg: "rgba(208,0,38,0.10)",   text: "#A8001E", dot: "#D00026" },
-  "Software Engineering":   { bg: "rgba(40,91,108,0.08)",  text: "#285b6c", dot: "#3a8fa8" },
-  "Electronics":            { bg: "rgba(73,166,217,0.12)", text: "#1a5c72", dot: "#49a6d9" },
+const DOMAIN_STYLE: Record<string, { bg: string; text: string; dot: string }> = {
+  Technical: { bg: "rgba(40,91,108,0.08)",  text: "#1e5c6e", dot: "#285b6c" },
+  HR:        { bg: "rgba(39,189,102,0.10)", text: "#1D7942", dot: "#27BD66" },
+  Marketing: { bg: "rgba(139,92,246,0.10)", text: "#6d28d9", dot: "#8b5cf6" },
 };
-function deptStyle(dept: string) {
-  for (const k of Object.keys(DEPT_STYLE)) {
-    if (dept?.toLowerCase().includes(k.toLowerCase().split(" ")[0])) return DEPT_STYLE[k];
-  }
-  return { bg: "rgba(40,91,108,0.08)", text: "#285b6c", dot: "#49a6d9" };
+function domainStyle(bucket: DomainFilter | null) {
+  if (!bucket) return null;
+  return DOMAIN_STYLE[bucket] ?? DOMAIN_STYLE.Technical;
 }
-
-const s2 = (v: any): string =>
-  v && typeof v === "object" ? (v.name || JSON.stringify(v)) : String(v || "—");
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 const CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&display=swap');
-
   *, *::before, *::after { box-sizing: border-box; }
 
-  /* ── root containment: nothing bleeds past the page width ── */
   .ib-page {
     font-family: 'Lexend', sans-serif;
     width: 100%;
@@ -145,29 +253,14 @@ const CSS = `
     overflow-x: hidden;
   }
 
-  @keyframes ibFadeUp {
-    from { opacity:0; transform:translateY(12px); }
-    to   { opacity:1; transform:translateY(0); }
-  }
-  @keyframes ibModalIn {
-    from { opacity:0; transform:scale(0.94) translateY(20px); }
-    to   { opacity:1; transform:scale(1) translateY(0); }
-  }
-  @keyframes ibBackdropIn { from{opacity:0}to{opacity:1} }
-  @keyframes ibRowIn {
-    from { opacity:0; transform:translateX(-6px); }
-    to   { opacity:1; transform:translateX(0); }
-  }
-  @keyframes ibShimmer {
-    0%{background-position:-400px 0}
-    100%{background-position:400px 0}
-  }
-  @keyframes ibPulse {
-    0%,100%{box-shadow:0 0 0 0 rgba(39,189,102,0.4)}
-    50%{box-shadow:0 0 0 5px rgba(39,189,102,0)}
-  }
+  @keyframes ibFadeUp  { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes ibModalIn { from{opacity:0;transform:scale(.94) translateY(20px)} to{opacity:1;transform:scale(1) translateY(0)} }
+  @keyframes ibBackdropIn { from{opacity:0} to{opacity:1} }
+  @keyframes ibRowIn   { from{opacity:0;transform:translateX(-6px)} to{opacity:1;transform:translateX(0)} }
+  @keyframes ibShimmer { 0%{background-position:-400px 0} 100%{background-position:400px 0} }
+  @keyframes ibPulse   { 0%,100%{box-shadow:0 0 0 0 rgba(39,189,102,.4)} 50%{box-shadow:0 0 0 5px rgba(39,189,102,0)} }
+  @keyframes ibSpin    { to{transform:rotate(360deg)} }
 
-  /* ── Stats: always 3 columns on tablet+, 2+1 on tiny phones ── */
   .ib-stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -175,14 +268,9 @@ const CSS = `
     width: 100%;
   }
   .ib-stat {
-    border-radius: 14px;
-    padding: 12px 14px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    transition: transform .2s;
-    min-width: 0;        /* ← lets flex children shrink */
-    overflow: hidden;
+    border-radius: 14px; padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px;
+    transition: transform .2s; min-width: 0; overflow: hidden;
   }
   .ib-stat:hover { transform: translateY(-2px); }
   .ib-stat-ico {
@@ -190,213 +278,88 @@ const CSS = `
     background: rgba(255,255,255,0.13);
     display: flex; align-items:center; justify-content:center; flex-shrink:0;
   }
-  .ib-sv {
-    font-size: 22px; font-weight: 800; color:#fff;
-    letter-spacing: -0.04em; line-height:1; margin:2px 0;
-    white-space: nowrap;
-  }
-  .ib-sl {
-    font-size: 7.5px; font-weight:700; color:rgba(255,255,255,0.65);
-    text-transform:uppercase; letter-spacing:.14em;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .ib-ss { font-size: 9px; color:rgba(255,255,255,0.5); white-space:nowrap; }
+  .ib-sv  { font-size: 22px; font-weight: 800; color:#fff; letter-spacing: -0.04em; line-height:1; margin:2px 0; white-space: nowrap; }
+  .ib-sl  { font-size: 7.5px; font-weight:700; color:rgba(255,255,255,0.65); text-transform:uppercase; letter-spacing:.14em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ib-ss  { font-size: 9px; color:rgba(255,255,255,0.5); white-space:nowrap; }
 
-  /* ── Layout ── */
-  .ib-layout {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    width: 100%;
-    min-width: 0;
-  }
+  .ib-layout { display:flex; gap:14px; align-items:flex-start; width:100%; min-width:0; }
 
-  /* ── Desktop sidebar ── */
   .ib-sb {
-    width: 210px;
-    flex-shrink: 0;
-    background: #fff;
-    border-radius: 16px;
-    border: 1px solid #e4edf1;
-    box-shadow: 0 6px 20px rgba(21,67,91,.07);
-    position: sticky;
-    top: 16px;
-    padding: 14px;
+    width: 220px; flex-shrink: 0; background: #fff;
+    border-radius: 22px; border: 1px solid #e4edf1;
+    box-shadow: 0 8px 24px rgba(21,67,91,.06);
+    position: sticky; top: 16px; padding: 18px;
     animation: ibFadeUp .35s .1s both ease;
   }
-  .ib-sb-section-title {
-    font-size:7.5px; font-weight:700; color:#94aab5;
-    text-transform:uppercase; letter-spacing:.15em; margin-bottom:5px;
-  }
-  .ib-radio {
-    display:flex; align-items:center; gap:7px; cursor:pointer;
-    padding:4px 6px; border-radius:7px;
-    border:1px solid transparent; transition:all .1s;
-  }
+  .ib-sb-eyebrow { font-size: 9px; font-weight: 700; color: #94aab5; text-transform: uppercase; letter-spacing: .16em; margin: 0 0 14px; }
+  .ib-sb-section-title { font-size: 8px; font-weight: 700; color: #94aab5; text-transform: uppercase; letter-spacing: .15em; margin-bottom: 6px; }
+  .ib-radio { display:flex; align-items:center; gap:8px; cursor:pointer; padding:5px 8px; border-radius:9px; border:1px solid transparent; transition:all .1s; }
   .ib-radio:hover { transform: translateX(2px); }
-  .ib-dot {
-    width:13px; height:13px; border-radius:50%; flex-shrink:0;
-    background:#fff;
-  }
+  .ib-dot { width:13px; height:13px; border-radius:50%; flex-shrink:0; background:#fff; }
 
-  /* ── Mobile filter bar ── */
-  .ib-mf {
-    display: none;
-    background:#fff; border-radius:12px;
-    border:1px solid #e4edf1;
-    box-shadow:0 4px 12px rgba(21,67,91,.06);
-    overflow:hidden;
-    width: 100%;
-  }
-  .ib-mf-head {
-    display:flex; align-items:center; justify-content:space-between;
-    padding:11px 13px; cursor:pointer; user-select:none;
-  }
-  .ib-mf-body { padding:0 13px 13px; border-top:1px solid #f0f5f7; }
-  .ib-chips { display:flex; gap:5px; flex-wrap:wrap; padding-top:10px; }
-  .ib-chip {
-    padding:4px 10px; border-radius:999px; font-size:11px;
-    font-weight:600; cursor:pointer;
-    border:1.5px solid #e4edf1; background:#fff; color:#2d4a55;
-    transition:all .12s; font-family:'Lexend',sans-serif;
-  }
+  .ib-mf { display: none; background:#fff; border-radius:18px; border:1px solid #e4edf1; box-shadow:0 4px 14px rgba(21,67,91,.06); overflow:hidden; width: 100%; }
+  .ib-mf-head { display:flex; align-items:center; justify-content:space-between; padding:13px 15px; cursor:pointer; user-select:none; }
+  .ib-mf-body { padding:0 15px 15px; border-top:1px solid #f0f5f7; }
+  .ib-chips   { display:flex; gap:6px; flex-wrap:wrap; padding-top:10px; }
+  .ib-chip    { padding:5px 12px; border-radius:999px; font-size:11px; font-weight:600; cursor:pointer; border:1.5px solid #e4edf1; background:#fff; color:#2d4a55; transition:all .12s; font-family:'Lexend',sans-serif; }
   .ib-chip-av  { background:rgba(40,91,108,.1);  border-color:#285b6c44; color:#285b6c; }
   .ib-chip-ok  { background:rgba(39,189,102,.1); border-color:#27BD6644; color:#1D7942; }
-  .ib-chip-no  { background:rgba(208,0,38,.07);  border-color:#D0002644; color:#A8001E; }
+  .ib-chip-cls { background:rgba(208,0,38,.07);  border-color:#D0002644; color:#A8001E; }
+  .ib-chip-bsy { background:rgba(245,158,11,.1); border-color:#f59e0b44; color:#92400e; }
   .ib-chip-dom { background:rgba(40,91,108,.1);  border-color:#285b6c44; color:#285b6c; }
 
-  /* ── Table panel ── */
   .ib-panel {
-    flex: 1;
-    min-width: 0;
-    background: #fff;
-    border-radius: 16px;
-    border: 1px solid #e4edf1;
-    box-shadow: 0 6px 20px rgba(21,67,91,.07);
-    display: flex;
-    flex-direction: column;
-    animation: ibFadeUp .35s .15s both ease;
-    overflow: hidden;
+    flex: 1; min-width: 0; background: #fff;
+    border-radius: 22px; border: 1px solid #e4edf1;
+    box-shadow: 0 8px 24px rgba(21,67,91,.06);
+    display: flex; flex-direction: column;
+    animation: ibFadeUp .35s .15s both ease; overflow: hidden;
   }
   .ib-toolbar {
-    padding: 12px 16px;
-    border-bottom: 1px solid #f0f5f7;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-shrink: 0;
-    flex-wrap: wrap;
+    padding: 16px 20px; border-bottom: 1px solid #f0f5f7;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-shrink: 0; flex-wrap: wrap;
   }
 
-  /* ── THE KEY: only the table scrolls horizontally ── */
-.ib-tscroll {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;
-  cursor: grab;
-}
-.ib-tscroll:active {
-  cursor: grabbing;
-}
-  .ib-tscroll table {
-    width: 100%;
-    min-width: 540px;
-    border-collapse: collapse;
-  }
+  .ib-tscroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; cursor: grab; }
+  .ib-tscroll:active { cursor: grabbing; }
+  .ib-tscroll table { width: 100%; min-width: 560px; border-collapse: collapse; }
 
   .ib-row { transition:background .1s; cursor:pointer; }
-  .ib-row:hover { background:rgba(40,91,108,.04) !important; }
+  .ib-row:hover { background:rgba(40,91,108,.035) !important; }
   .ib-row:hover .ib-accent { opacity:1; transform:scaleY(1); }
-  .ib-accent {
-    position:absolute; left:0; top:10%; height:80%;
-    width:3px; border-radius:0 3px 3px 0;
-    background:linear-gradient(180deg,#285b6c,#49a6d9);
-    opacity:0; transform:scaleY(.4);
-    transition:opacity .1s, transform .1s;
-  }
+  .ib-accent { position:absolute; left:0; top:10%; height:80%; width:3px; border-radius:0 3px 3px 0; background:linear-gradient(180deg,#285b6c,#49a6d9); opacity:0; transform:scaleY(.4); transition:opacity .1s,transform .1s; }
 
   .ib-pulse { animation:ibPulse 2s infinite; border-radius:50%; }
+  .ib-spin  { animation:ibSpin .7s linear infinite; }
 
-  .ib-skeleton {
-    height:11px; border-radius:5px;
-    background:linear-gradient(90deg,#e8edf0 25%,#f3f7f9 50%,#e8edf0 75%);
-    background-size:400px 100%;
-    animation:ibShimmer 1.4s infinite linear;
-  }
+  .ib-skeleton { height:11px; border-radius:5px; background:linear-gradient(90deg,#e8edf0 25%,#f3f7f9 50%,#e8edf0 75%); background-size:400px 100%; animation:ibShimmer 1.4s infinite linear; }
 
-  .ib-search {
-    padding:6px 11px 6px 30px;
-    border:1px solid #e4edf1; border-radius:999px;
-    font-size:11px; font-family:'Lexend',sans-serif;
-    color:#17313f; background:#f7fafb; outline:none;
-    transition:border .12s, box-shadow .12s; width:100%;
-  }
-  .ib-search:focus { border-color:#285b6c; box-shadow:0 0 0 3px rgba(40,91,108,.1); }
+  .ib-search { padding: 7px 12px 7px 32px; border: 1px solid #e4edf1; border-radius: 999px; font-size: 12px; font-family: 'Lexend', sans-serif; color: #17313f; background: #f7fafb; outline: none; transition: border .12s, box-shadow .12s; width: 100%; }
+  .ib-search:focus { border-color: #285b6c; box-shadow: 0 0 0 3px rgba(40,91,108,.1); }
 
-  .ib-expbtn {
-    width:100%; padding:7px 0; border-radius:9px; border:none;
-    background:linear-gradient(135deg,#285b6c,#3a8fa8);
-    color:#fff; font-size:11px; font-weight:700; cursor:pointer;
-    display:flex; align-items:center; justify-content:center; gap:5px;
-    box-shadow:0 4px 12px rgba(40,91,108,.28);
-    font-family:'Lexend',sans-serif; transition:all .15s;
-  }
+  .ib-refreshbtn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid #e4edf1; background: #f7fafb; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #285b6c; flex-shrink: 0; transition: all .12s; }
+  .ib-refreshbtn:hover { background: #e4edf1; }
+
+  .ib-expbtn { width:100%; padding:8px 0; border-radius:10px; border:none; background:linear-gradient(135deg,#285b6c,#3a8fa8); color:#fff; font-size:11.5px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px; box-shadow:0 4px 12px rgba(40,91,108,.28); font-family:'Lexend',sans-serif; transition:all .15s; }
   .ib-expbtn:active { transform:scale(.97); }
 
-  .ib-pgbar {
-    padding:9px 16px; border-top:1px solid #f0f5f7;
-    display:flex; align-items:center; justify-content:space-between;
-    flex-wrap:wrap; gap:5px; flex-shrink:0;
-  }
-  .ib-pgbtn {
-    width:27px; height:27px; border-radius:6px;
-    border:1px solid #e4edf1; background:#fff;
-    display:flex; align-items:center; justify-content:center;
-    cursor:pointer; color:#17313f; transition:all .12s;
-    font-size:11px; font-family:'Lexend',sans-serif;
-  }
-  .ib-pgbtn.on {
-    background:linear-gradient(135deg,#285b6c,#3a8fa8);
-    border:none; color:#fff; font-weight:700;
-    box-shadow:0 3px 8px rgba(40,91,108,.28);
-  }
+  .ib-pgbar { padding: 10px 20px; border-top: 1px solid #f0f5f7; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px; flex-shrink: 0; }
+  .ib-pgbtn { width:28px; height:28px; border-radius:7px; border:1px solid #e4edf1; background:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#17313f; transition:all .12s; font-size:11.5px; font-family:'Lexend',sans-serif; }
+  .ib-pgbtn.on { background:linear-gradient(135deg,#285b6c,#3a8fa8); border:none; color:#fff; font-weight:700; box-shadow:0 3px 8px rgba(40,91,108,.28); }
   .ib-pgbtn:disabled { opacity:.3; cursor:not-allowed; }
 
-  /* ── Modal ── */
-  .ib-bd {
-    position:fixed; inset:0; z-index:1000;
-    background:rgba(15,40,52,.6); backdrop-filter:blur(8px);
-    display:flex; align-items:center; justify-content:flex-end;
-    padding:16px;
-    animation:ibBackdropIn .18s ease forwards;
-  }
-  .ib-mc {
-    width:460px; max-height:92vh; overflow-y:auto;
-    background:#fff; border-radius:20px;
-    box-shadow:0 32px 80px rgba(15,40,52,.24);
-    font-family:'Lexend',sans-serif;
-    animation:ibModalIn .26s cubic-bezier(.34,1.4,.64,1) forwards;
-  }
-  .ib-xbtn {
-    position:absolute; top:11px; right:11px;
-    width:30px; height:30px; border-radius:50%;
-    border:none; background:rgba(255,255,255,.12);
-    color:#fff; font-size:16px; font-weight:600;
-    display:flex; align-items:center; justify-content:center;
-    cursor:pointer; transition:transform .18s, background .18s;
-  }
-  .ib-xbtn:hover { transform:rotate(90deg) scale(1.1); background:rgba(208,0,38,.18) !important; }
-  
+  .ib-bd { position:fixed; inset:0; z-index:1000; background:rgba(15,40,52,.6); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:flex-end; padding:16px; animation:ibBackdropIn .18s ease forwards; }
+  .ib-mc { width:480px; max-height:92vh; overflow-y:auto; background:#fff; border-radius:26px; box-shadow:0 32px 80px rgba(15,40,52,.24); font-family:'Lexend',sans-serif; animation:ibModalIn .26s cubic-bezier(.34,1.4,.64,1) forwards; }
+  .ib-xbtn { position:absolute; top:12px; right:12px; width:32px; height:32px; border-radius:50%; border:none; background:rgba(255,255,255,.14); color:#fff; font-size:17px; font-weight:600; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .18s,background .18s; }
+  .ib-xbtn:hover { transform:rotate(90deg) scale(1.1); background:rgba(208,0,38,.2) !important; }
 
-  /* ─── RESPONSIVE ─── */
+  /* ─── RESPONSIVE — strictly unchanged ─── */
   @media (max-width: 900px) {
     .ib-layout { flex-direction: column; }
     .ib-sb     { display: none; }
     .ib-mf     { display: block; }
   }
-
   @media (max-width: 600px) {
     .ib-stats  { gap: 8px; }
     .ib-stat   { padding: 10px 10px; gap: 8px; border-radius: 12px; }
@@ -404,12 +367,11 @@ const CSS = `
     .ib-sv     { font-size: 18px; }
     .ib-sl     { font-size: 7px; }
     .ib-ss     { display: none; }
-    .ib-toolbar { padding: 9px 11px; }
-    .ib-panel  { border-radius: 12px; }
+    .ib-toolbar { padding: 11px 13px; }
+    .ib-panel  { border-radius: 16px; }
     .ib-mc     { width: calc(100vw - 20px) !important; }
     .ib-bd     { align-items: flex-end !important; padding: 10px; }
   }
-
   @media (max-width: 400px) {
     .ib-stat-ico { display: none; }
     .ib-stat   { padding: 8px 10px; }
@@ -422,8 +384,8 @@ function SkeletonRow() {
   return (
     <tr>
       <td style={{ padding: 0, width: 4 }} />
-      {[34, 110, 90, 120, 60].map((w, i) => (
-        <td key={i} style={{ padding: "12px 14px" }}>
+      {[34, 110, 90, 120, 80, 60].map((w, i) => (
+        <td key={i} style={{ padding: "14px 16px" }}>
           <div className="ib-skeleton" style={{ width: w }} />
         </td>
       ))}
@@ -431,21 +393,43 @@ function SkeletonRow() {
   );
 }
 
+// ─── Status badge ─────────────────────────────────────────────────────────────
+function StatusBadge({ avail }: { avail: AvailStatus }) {
+  if (avail === "available") return (
+    <span style={{ display:"inline-flex", alignItems:"center", gap:5, padding:"3px 10px", borderRadius:999, background:"#eef7f2", border:"1px solid #cfe7d8", color:"#1f7a45", fontSize:11, fontWeight:700, fontFamily:"'Lexend',sans-serif" }}>
+      <span className="ib-pulse" style={{ width:6, height:6, background:"#27BD66", borderRadius:"50%" }} />
+      Available
+    </span>
+  );
+  if (avail === "in_class") return (
+    <span style={{ display:"inline-flex", alignItems:"center", gap:5, padding:"3px 10px", borderRadius:999, background:"#f9ece8", border:"1px solid #f1d2ca", color:"#b0442f", fontSize:11, fontWeight:700, fontFamily:"'Lexend',sans-serif" }}>
+      <span style={{ width:6, height:6, background:"#df5a3f", borderRadius:"50%" }} />
+      In Class
+    </span>
+  );
+  return (
+    <span style={{ display:"inline-flex", alignItems:"center", gap:5, padding:"3px 10px", borderRadius:999, background:"rgba(245,158,11,.09)", border:"1px solid rgba(245,158,11,.3)", color:"#92400e", fontSize:11, fontWeight:700, fontFamily:"'Lexend',sans-serif" }}>
+      <span style={{ width:6, height:6, background:"#f59e0b", borderRadius:"50%" }} />
+      Busy
+    </span>
+  );
+}
+
 // ─── Profile Modal ────────────────────────────────────────────────────────────
 function ProfileModal({ student, onClose }: { student: StudentRow; onClose: () => void }) {
-  const d = student.data;
-  const name     = s2(dig(d, "timetable.student_info.name") || dig(d, "attendance.student_info.name") || student.netid);
-  const dept     = s2(dig(d, "timetable.student_info.department") || dig(d, "attendance.student_info.department"));
-  const program  = s2(dig(d, "timetable.student_info.program") || dig(d, "attendance.student_info.program"));
-  const semester = s2(dig(d, "timetable.student_info.semester") || dig(d, "attendance.student_info.semester"));
-  const regNo    = s2(dig(d, "timetable.student_info.registration_number") || dig(d, "attendance.student_info.registration_number"));
-  const mobile   = s2(dig(d, "timetable.student_info.mobile"));
-  const batch    = s2(dig(d, "timetable.student_info.batch"));
-  const spec     = s2(dig(d, "attendance.student_info.specialization"));
-  const faRaw    = dig(d, "timetable.advisors.faculty_advisor");
-  const faName   = s2(faRaw?.name || faRaw || "—");
-  const faEmail  = s2(faRaw?.email || "—");
-  const faPhone  = s2(faRaw?.phone || "—");
+  const d       = student.data;
+  const name    = s2(dig(d,"timetable.student_info.name")||dig(d,"attendance.student_info.name")||student.netid);
+  const dept    = s2(dig(d,"timetable.student_info.department")||dig(d,"attendance.student_info.department"));
+  const program = s2(dig(d,"timetable.student_info.program")||dig(d,"attendance.student_info.program"));
+  const semester= s2(dig(d,"timetable.student_info.semester")||dig(d,"attendance.student_info.semester"));
+  const regNo   = s2(dig(d,"timetable.student_info.registration_number")||dig(d,"attendance.student_info.registration_number"));
+  const mobile  = s2(dig(d,"timetable.student_info.mobile"));
+  const batch   = s2(dig(d,"timetable.student_info.batch"));
+  const spec    = s2(dig(d,"attendance.student_info.specialization"));
+  const faRaw   = dig(d,"timetable.advisors.faculty_advisor");
+  const faName  = s2(faRaw?.name||faRaw||"—");
+  const faEmail = s2(faRaw?.email||"—");
+  const faPhone = s2(faRaw?.phone||"—");
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -453,79 +437,80 @@ function ProfileModal({ student, onClose }: { student: StudentRow; onClose: () =
     return () => window.removeEventListener("keydown", h);
   }, [onClose]);
 
+  const statusConfig =
+    student.avail === "available"
+      ? { bg:"rgba(39,189,102,.2)", text:"#8cd8a6", dot:"#27BD66", label:"Available Now" }
+      : student.avail === "in_class"
+      ? { bg:"rgba(223,90,63,.18)", text:"#ffb2a2", dot:"#ff7f66", label:"In Class" }
+      : { bg:"rgba(245,158,11,.2)", text:"#fcd34d", dot:"#f59e0b", label:"Busy" };
+
   const fields = [
-    { label: "Department",     value: dept },
-    { label: "Program",        value: program },
-    { label: "Semester",       value: semester !== "—" ? `Sem ${semester}` : "—" },
-    { label: "Batch",          value: batch },
-    { label: "Specialization", value: spec },
-    { label: "Mobile",         value: mobile },
+    { label:"Department", value:dept },
+    { label:"Program",    value:program },
+    { label:"Semester",   value:semester !== "—" ? `Sem ${semester}` : "—" },
+    { label:"Batch",      value:batch },
+    { label:"Domain",     value:student.domain || "—" },
+    { label:"Mobile",     value:mobile },
   ];
 
   return (
     <div className="ib-bd" onClick={onClose}>
       <div className="ib-mc" onClick={(e) => e.stopPropagation()}>
-        <div style={{
-          background: "linear-gradient(135deg,#173f4e 0%,#285b6c 100%)",
-          padding: "20px 20px 16px", borderRadius: "20px 20px 0 0", position: "relative",
-        }}>
+        <div style={{ background:"linear-gradient(135deg,#173f4e 0%,#285b6c 100%)", padding:"24px 24px 20px", borderRadius:"26px 26px 0 0", position:"relative" }}>
           <button onClick={onClose} className="ib-xbtn">×</button>
-          <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-            <div style={{
-              width: 50, height: 50, borderRadius: "50%",
-              background: avatarGrad(name),
-              display: "flex", alignItems: "center", justifyContent: "center",
-              color: "#fff", fontSize: 17, fontWeight: 700,
-              border: "2px solid rgba(255,255,255,.25)", flexShrink: 0,
-            }}>{initials(name)}</div>
+          <div style={{ display:"flex", alignItems:"center", gap:14 }}>
+            <div style={{ width:56, height:56, borderRadius:"50%", background:avatarGrad(name), display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontSize:18, fontWeight:700, border:"2.5px solid rgba(255,255,255,.25)", flexShrink:0 }}>
+              {initials(name)}
+            </div>
             <div>
-              <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#fff" }}>{name}</p>
-              <p style={{ margin: "2px 0 0", fontSize: 9, color: "rgba(255,255,255,.6)", letterSpacing: ".04em" }}>{regNo}</p>
-              <span style={{
-                display: "inline-flex", alignItems: "center", gap: 4, marginTop: 5,
-                padding: "2px 8px", borderRadius: 999,
-                background: student.avail === "available" ? "rgba(39,189,102,.22)" : "rgba(255,255,255,.1)",
-                color: student.avail === "available" ? "#8CD8A6" : "rgba(255,255,255,.55)",
-                fontSize: 10, fontWeight: 600,
-              }}>
-                <span className={student.avail === "available" ? "ib-pulse" : ""} style={{
-                  width: 5, height: 5, borderRadius: "50%",
-                  background: student.avail === "available" ? "#27BD66" : "#6B7280",
-                }} />
-                {student.avail === "available" ? "Available Now" : "In Class"}
+              <p style={{ margin:0, fontSize:17, fontWeight:600, color:"#fff", letterSpacing:"-0.03em" }}>{name}</p>
+              <p style={{ margin:"3px 0 0", fontSize:10, color:"rgba(255,255,255,.6)", letterSpacing:".04em" }}>{regNo}</p>
+              <span style={{ display:"inline-flex", alignItems:"center", gap:5, marginTop:7, padding:"3px 11px", borderRadius:999, background:statusConfig.bg, color:statusConfig.text, fontSize:11, fontWeight:600 }}>
+                <span style={{ width:5, height:5, borderRadius:"50%", background:statusConfig.dot }} />
+                {statusConfig.label}
               </span>
             </div>
           </div>
         </div>
-        <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7 }}>
+
+        <div style={{ padding:"20px 24px", display:"flex", flexDirection:"column", gap:14 }}>
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
             {fields.map(({ label, value }) => (
-              <div key={label} style={{ background: "#f7fafb", borderRadius: 9, padding: "8px 11px", border: "1px solid #e4edf1" }}>
-                <p style={{ margin: 0, fontSize: 7.5, fontWeight: 700, color: "#94aab5", textTransform: "uppercase", letterSpacing: ".13em" }}>{label}</p>
-                <p style={{ margin: "2px 0 0", fontSize: 12, fontWeight: 600, color: "#17313f", wordBreak: "break-word" }}>{value}</p>
+              <div key={label} style={{ background:"#fbfcfd", borderRadius:18, padding:"10px 14px", border:"1px solid #e8eef2" }}>
+                <p style={{ margin:0, fontSize:8, fontWeight:700, color:"#94aab5", textTransform:"uppercase", letterSpacing:".14em" }}>{label}</p>
+                <p style={{ margin:"4px 0 0", fontSize:13, fontWeight:600, color:"#17313f", wordBreak:"break-word", letterSpacing:"-0.02em" }}>{value}</p>
               </div>
             ))}
           </div>
+
+          {spec && spec !== "—" && (
+            <div style={{ background:"#fbfcfd", borderRadius:18, padding:"10px 14px", border:"1px solid #e8eef2" }}>
+              <p style={{ margin:0, fontSize:8, fontWeight:700, color:"#94aab5", textTransform:"uppercase", letterSpacing:".14em" }}>Specialization</p>
+              <p style={{ margin:"4px 0 0", fontSize:13, fontWeight:600, color:"#17313f", letterSpacing:"-0.02em" }}>{spec}</p>
+            </div>
+          )}
+
           {faName !== "—" && (
-            <div style={{ background: "rgba(40,91,108,.05)", borderRadius: 11, padding: "11px 13px", border: "1px solid rgba(40,91,108,.12)" }}>
-              <p style={{ margin: "0 0 7px", fontSize: 7.5, fontWeight: 700, color: "#285b6c", textTransform: "uppercase", letterSpacing: ".13em" }}>Faculty Advisor</p>
-              <div style={{ display: "flex", alignItems: "flex-start", gap: 9 }}>
-                <div style={{ width: 32, height: 32, borderRadius: "50%", background: "linear-gradient(135deg,#285b6c,#49a6d9)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 7a3 3 0 100-6 3 3 0 000 6zm-5 8a5 5 0 0110 0H3z" fill="white" fillOpacity=".9" /></svg>
+            <div style={{ background:"rgba(40,91,108,.04)", borderRadius:18, padding:"14px 16px", border:"1px solid rgba(40,91,108,.12)" }}>
+              <p style={{ margin:"0 0 10px", fontSize:8, fontWeight:700, color:"#285b6c", textTransform:"uppercase", letterSpacing:".14em" }}>Faculty Advisor</p>
+              <div style={{ display:"flex", alignItems:"flex-start", gap:10 }}>
+                <div style={{ width:34, height:34, borderRadius:"50%", background:"linear-gradient(135deg,#285b6c,#49a6d9)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 7a3 3 0 100-6 3 3 0 000 6zm-5 8a5 5 0 0110 0H3z" fill="white" fillOpacity=".9"/></svg>
                 </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: "#17313f" }}>{faName}</p>
-                  {faEmail !== "—" && <p style={{ margin: "2px 0 0", fontSize: 10, color: "#285b6c", wordBreak: "break-all" }}>{faEmail}</p>}
-                  {faPhone !== "—" && <p style={{ margin: "2px 0 0", fontSize: 10, color: "#285b6c" }}>{faPhone}</p>}
+                <div style={{ flex:1, minWidth:0 }}>
+                  <p style={{ margin:0, fontSize:13, fontWeight:600, color:"#17313f", letterSpacing:"-0.02em" }}>{faName}</p>
+                  {faEmail !== "—" && <p style={{ margin:"3px 0 0", fontSize:11, color:"#285b6c", wordBreak:"break-all" }}>{faEmail}</p>}
+                  {faPhone !== "—" && <p style={{ margin:"2px 0 0", fontSize:11, color:"#285b6c" }}>{faPhone}</p>}
                 </div>
               </div>
             </div>
           )}
-          {student.availReason && (
-            <div style={{ background: "rgba(208,0,38,.04)", border: "1px solid rgba(208,0,38,.12)", borderRadius: 9, padding: "9px 11px" }}>
-              <p style={{ margin: 0, fontSize: 7.5, fontWeight: 700, color: "#A8001E", textTransform: "uppercase", letterSpacing: ".13em" }}>Unavailability Reason</p>
-              <p style={{ margin: "3px 0 0", fontSize: 12, color: "#17313f" }}>{student.availReason}</p>
-              {student.availEnd && <p style={{ margin: "2px 0 0", fontSize: 10, color: "#94aab5" }}>Until: {student.availEnd}</p>}
+
+          {student.avail === "busy" && student.availReason && (
+            <div style={{ background:"rgba(245,158,11,.05)", border:"1px solid rgba(245,158,11,.22)", borderRadius:18, padding:"12px 14px" }}>
+              <p style={{ margin:0, fontSize:8, fontWeight:700, color:"#92400e", textTransform:"uppercase", letterSpacing:".14em" }}>Busy Reason</p>
+              <p style={{ margin:"4px 0 0", fontSize:13, color:"#17313f", letterSpacing:"-0.02em" }}>{student.availReason}</p>
+              {student.availEnd && <p style={{ margin:"3px 0 0", fontSize:11, color:"#94aab5" }}>Until: {student.availEnd}</p>}
             </div>
           )}
         </div>
@@ -538,155 +523,212 @@ function ProfileModal({ student, onClose }: { student: StudentRow; onClose: () =
 export default function AdminStudentsPage() {
   const [students, setStudents]         = useState<StudentRow[]>([]);
   const [loading, setLoading]           = useState(true);
+  const [refreshing, setRefreshing]     = useState(false);
   const [error, setError]               = useState<string | null>(null);
   const [search, setSearch]             = useState("");
-  const [avFilter, setAvFilter]         = useState<"all" | "available" | "not_available">("all");
+  const [avFilter, setAvFilter]         = useState<"all" | AvailStatus>("all");
   const [domainFilter, setDomainFilter] = useState<DomainFilter>("all");
   const [page, setPage]                 = useState(1);
   const [selected, setSelected]         = useState<StudentRow | null>(null);
   const [mfOpen, setMfOpen]             = useState(false);
   const [exportPulse, setExportPulse]   = useState(false);
+  const [currentTime, setCurrentTime] = useState<Date | null>(null);
+  const tscrollRef                      = useRef<HTMLDivElement>(null);
 
   const PER_PAGE = 10;
+  const AUTO_REFRESH_MS = 10 * 60 * 1000;
+
+useEffect(() => {
+  setCurrentTime(new Date());
+  const t = setInterval(() => setCurrentTime(new Date()), 60_000);
+  return () => clearInterval(t);
+}, []);
 
   useEffect(() => {
-    async function load() {
-      if (!supabase) {
-        setLoading(false);
-        return;
-      }
-
-      try {
-        setLoading(true);
-        const { data: studs, error: sErr } = await supabase.from("students").select("id, netid, data");
-        if (sErr) throw sErr;
-        const effectiveAcademicDayMap = new Map(
-          ((studs ?? []) as Array<{ data: any }>)
-            .flatMap((student) => extractAcademicDayStatusRows(student.data))
-            .map((row) => [
-              row.date,
-              {
-                date: row.date,
-                dayOrder:
-                  typeof row.day_order === "number" && row.day_order > 0
-                    ? row.day_order
-                    : null,
-                isHoliday: Boolean(row.is_holiday),
-                title: row.title?.trim() || null,
-                source: "planner" as const,
-              },
-            ]),
-        );
-
-        const rows: StudentRow[] = (studs ?? []).map((s) => {
-          // Compute real-time availability from timetable
-          const timetableAvail = computeAvailability(s.data, effectiveAcademicDayMap);
-          return {
-            id: s.id,
-            netid: s.netid,
-            data: s.data,
-            avail: timetableAvail,
-          };
-        });
-        setStudents(rows);
-      } catch (e: any) {
-        setError(e?.message ?? "Failed to load students");
-      } finally { setLoading(false); }
-    }
-    load();
+    const el = tscrollRef.current;
+    if (!el) return;
+    let isDown = false, startX = 0, scrollLeft = 0;
+    const onDown = (e: MouseEvent) => { isDown = true; startX = e.pageX - el.offsetLeft; scrollLeft = el.scrollLeft; el.style.cursor = "grabbing"; };
+    const onUp   = () => { isDown = false; el.style.cursor = "grab"; };
+    const onMove = (e: MouseEvent) => { if (!isDown) return; e.preventDefault(); el.scrollLeft = scrollLeft - (e.pageX - el.offsetLeft - startX); };
+    el.addEventListener("mousedown", onDown);
+    window.addEventListener("mouseup", onUp);
+    el.addEventListener("mousemove", onMove);
+    return () => { el.removeEventListener("mousedown", onDown); window.removeEventListener("mouseup", onUp); el.removeEventListener("mousemove", onMove); };
   }, []);
 
-  const getName    = useCallback((s: StudentRow) => s2(dig(s.data, "timetable.student_info.name") || dig(s.data, "attendance.student_info.name") || s.netid), []);
-  const getDept    = useCallback((s: StudentRow) => s2(dig(s.data, "timetable.student_info.department") || dig(s.data, "attendance.student_info.department") || "—"), []);
-  const getProgram = useCallback((s: StudentRow) => s2(dig(s.data, "timetable.student_info.program") || dig(s.data, "attendance.student_info.program") || "—"), []);
-  const getSem     = useCallback((s: StudentRow) => s2(dig(s.data, "timetable.student_info.semester") || dig(s.data, "attendance.student_info.semester") || "—"), []);
-  const getRegNo   = useCallback((s: StudentRow) => s2(dig(s.data, "timetable.student_info.registration_number") || dig(s.data, "attendance.student_info.registration_number") || "—"), []);
-  const getDomain  = useCallback((_s: StudentRow): DomainFilter => "Technical", []);
+  const load = useCallback(async (isManual = false) => {
+    if (!supabase) { setLoading(false); return; }
+    try {
+      if (isManual) setRefreshing(true);
+      else          setLoading(true);
+
+      const [studsRes, availRes, profileRes] = await Promise.all([
+        supabase.from("students").select("id, netid, data"),
+        supabase.from("availability").select("netid, status, start_date, end_date, reason, custom_reason"),
+        supabase.from("student_profiles").select("registration_number, primary_domain"),
+      ]);
+      if (studsRes.error) throw studsRes.error;
+
+      // Build academic day map — returns empty since extractAcademicDayStatusRows
+      // returns [] for this data shape. getAcademicDayStatus reads
+      // attendance.day_order directly per-student as fallback.
+      const academicDayMap = new Map(
+        ((studsRes.data ?? []) as Array<{ data: any }>)
+          .flatMap((s) => extractAcademicDayStatusRows(s.data))
+          .map((row) => [row.date, {
+            date: row.date,
+            dayOrder: typeof row.day_order === "number" && row.day_order > 0 ? row.day_order : null,
+            isHoliday: Boolean(row.is_holiday),
+            title: row.title?.trim() || null,
+            source: "planner" as const,
+          }]),
+      );
+
+      const availabilityMap = new Map<string, AvailRec>(
+        ((availRes.data ?? []) as any[]).map((r) => [r.netid, {
+          status: r.status,
+          start_date: r.start_date,
+          end_date: r.end_date,
+          reason: r.reason,
+          custom_reason: r.custom_reason,
+        }]),
+      );
+
+      const domainMap = new Map<string, string>(
+        ((profileRes.data ?? []) as any[])
+          .filter((r) => r.registration_number && r.primary_domain)
+          .map((r) => [r.registration_number, r.primary_domain]),
+      );
+
+      const rows: StudentRow[] = (studsRes.data ?? []).map((s: any) => {
+        const regNo = s2(
+          dig(s.data, "timetable.student_info.registration_number") ||
+          dig(s.data, "attendance.student_info.registration_number") || s.netid
+        );
+        const busyCheck = checkBusy(regNo, availabilityMap);
+        const inClass   = isInClass(s.data, academicDayMap);
+        const rawDomain = domainMap.get(regNo) || "";
+        let avail: AvailStatus = "available";
+        if (busyCheck.busy) avail = "busy";
+        else if (inClass)   avail = "in_class";
+        return {
+          id: s.id, netid: s.netid, data: s.data, avail,
+          availReason: busyCheck.reason, availEnd: busyCheck.endDate,
+          domain: rawDomain || "—",
+          domainBucket: rawDomain ? bucketDomain(rawDomain) : null,
+        };
+      });
+
+      setStudents(rows);
+      setError(null);
+    } catch (e: any) {
+      setError(e?.message ?? "Failed to load students");
+    } finally { setLoading(false); setRefreshing(false); }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const t = setInterval(() => load(), AUTO_REFRESH_MS);
+    return () => clearInterval(t);
+  }, [load, AUTO_REFRESH_MS]);
+
+  const getName    = useCallback((s: StudentRow) => s2(dig(s.data,"timetable.student_info.name")||dig(s.data,"attendance.student_info.name")||s.netid), []);
+  const getDept    = useCallback((s: StudentRow) => s2(dig(s.data,"timetable.student_info.department")||dig(s.data,"attendance.student_info.department")||"—"), []);
+  const getProgram = useCallback((s: StudentRow) => s2(dig(s.data,"timetable.student_info.program")||dig(s.data,"attendance.student_info.program")||"—"), []);
+  const getSem     = useCallback((s: StudentRow) => s2(dig(s.data,"timetable.student_info.semester")||dig(s.data,"attendance.student_info.semester")||"—"), []);
+  const getRegNo   = useCallback((s: StudentRow) => s2(dig(s.data,"timetable.student_info.registration_number")||dig(s.data,"attendance.student_info.registration_number")||"—"), []);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return students.filter((s) => {
-      const matchQ = !q || [getName(s), getDept(s), getProgram(s), getRegNo(s), s.netid].some((v) => v.toLowerCase().includes(q));
+      const matchQ = !q || [getName(s),getDept(s),getProgram(s),getRegNo(s),s.netid,s.domain].some((v) => v.toLowerCase().includes(q));
       const matchA = avFilter === "all" || s.avail === avFilter;
-      const matchD = domainFilter === "all" || getDomain(s) === domainFilter;
+      const matchD = domainFilter === "all" || s.domainBucket === domainFilter;
       return matchQ && matchA && matchD;
     });
-  }, [students, search, avFilter, domainFilter, getName, getDept, getProgram, getRegNo, getDomain]);
+  }, [students, search, avFilter, domainFilter, getName, getDept, getProgram, getRegNo]);
 
-  const totalPages = Math.ceil(filtered.length / PER_PAGE);
-  const paginated  = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-  const availCount = students.filter((s) => s.avail === "available").length;
+  const totalPages  = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  const paginated   = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const availCount  = students.filter((s) => s.avail === "available").length;
+  const busyCount   = students.filter((s) => s.avail === "busy").length;
   const filterActive = avFilter !== "all" || domainFilter !== "all";
 
   const handleExport = () => {
     setExportPulse(true);
     setTimeout(() => setExportPulse(false), 600);
-    const rows = filtered.map((s) => [getName(s), getRegNo(s), getDept(s), getProgram(s), getSem(s), s.avail]);
-    const csv = [["Name", "Reg No", "Department", "Program", "Semester", "Status"], ...rows].map((r) => r.join(",")).join("\n");
-    const a = Object.assign(document.createElement("a"), {
+    const rows = filtered.map((s) => [getName(s), getRegNo(s), getDept(s), getProgram(s), getSem(s), s.domain, s.avail]);
+    const csv  = [["Name","Reg No","Department","Program","Semester","Domain","Status"], ...rows].map((r) => r.join(",")).join("\n");
+    Object.assign(document.createElement("a"), {
       href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })),
       download: "icebrkr_students.csv",
-    });
-    a.click();
+    }).click();
   };
 
   function FilterContent() {
     return (
       <>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-          <p style={{ fontSize: 9, fontWeight: 800, color: "#17313f", textTransform: "uppercase", letterSpacing: ".16em" }}>Filters</p>
+        <div style={{ marginBottom:16 }}>
+          <p className="ib-sb-eyebrow">Student Directory</p>
+          <p style={{ margin:0, fontSize:14, fontWeight:600, color:"#17313f", letterSpacing:"-0.03em", lineHeight:1.3 }}>Filters</p>
           {filterActive && (
             <button onClick={() => { setAvFilter("all"); setDomainFilter("all"); setPage(1); }}
-              style={{ border: "none", background: "none", fontSize: 10, color: "#D00026", fontWeight: 700, cursor: "pointer", fontFamily: "'Lexend',sans-serif" }}>
+              style={{ marginTop:6, padding:0, border:"none", background:"none", fontSize:11, color:"#D00026", fontWeight:700, cursor:"pointer", fontFamily:"'Lexend',sans-serif" }}>
               Clear all
             </button>
           )}
         </div>
+
         <p className="ib-sb-section-title">Domain</p>
-        <div style={{ display: "flex", flexDirection: "column", gap: 2, marginBottom: 14 }}>
+        <div style={{ display:"flex", flexDirection:"column", gap:2, marginBottom:16 }}>
           {([
-            { val: "all",       label: "All Domains" },
-            { val: "Technical", label: "Technical" },
-            { val: "HR",        label: "HR" },
-            { val: "Marketing", label: "Marketing" },
-          ] as { val: DomainFilter; label: string }[]).map(({ val, label }) => {
-            const cs: Record<string, string> = { all: "#285b6c", Technical: "#285b6c", HR: "#27BD66", Marketing: "#8b5cf6" };
-            const c = cs[val]; const a = domainFilter === val;
+            { val:"all",       label:"All Domains", color:"#285b6c" },
+            { val:"Technical", label:"Technical",   color:"#285b6c" },
+            { val:"HR",        label:"HR",          color:"#27BD66" },
+            { val:"Marketing", label:"Marketing",   color:"#8b5cf6" },
+          ] as { val: DomainFilter; label: string; color: string }[]).map(({ val, label, color }) => {
+            const a = domainFilter === val;
             return (
               <label key={val} className="ib-radio" onClick={() => { setDomainFilter(val); setPage(1); }}
-                style={{ background: a ? `${c}12` : "transparent", border: a ? `1px solid ${c}30` : "1px solid transparent" }}>
-                <span className="ib-dot" style={{ border: a ? `4px solid ${c}` : "1.5px solid #c8d8de" }} />
-                <span style={{ fontSize: 11, fontWeight: a ? 700 : 500, color: a ? c : "#2d4a55" }}>{label}</span>
+                style={{ background:a?`${color}10`:"transparent", border:a?`1px solid ${color}28`:"1px solid transparent" }}>
+                <span className="ib-dot" style={{ border:a?`4px solid ${color}`:"1.5px solid #c8d8de" }} />
+                <span style={{ fontSize:12, fontWeight:a?700:500, color:a?color:"#2d4a55" }}>{label}</span>
               </label>
             );
           })}
         </div>
-        <div style={{ height: 1, background: "#e4edf1", margin: "0 0 12px" }} />
+
+        <div style={{ height:1, background:"#edf1f4", margin:"0 0 14px" }} />
+
         <p className="ib-sb-section-title">Availability</p>
-        <div style={{ display: "flex", flexDirection: "column", gap: 2, marginBottom: 14 }}>
+        <div style={{ display:"flex", flexDirection:"column", gap:2, marginBottom:16 }}>
           {([
-            { val: "all",           label: "All Students", color: "#285b6c" },
-            { val: "available",     label: "Available",    color: "#27BD66" },
-            { val: "not_available", label: "In Class",     color: "#D00026" },
-          ] as { val: "all" | "available" | "not_available"; label: string; color: string }[]).map(({ val, label, color }) => {
+            { val:"all",      label:"All Students", color:"#285b6c" },
+            { val:"available",label:"Available",    color:"#1f7a45" },
+            { val:"in_class", label:"In Class",     color:"#b0442f" },
+            { val:"busy",     label:"Busy",         color:"#92400e" },
+          ] as { val: "all" | AvailStatus; label: string; color: string }[]).map(({ val, label, color }) => {
             const a = avFilter === val;
             return (
               <label key={val} className="ib-radio" onClick={() => { setAvFilter(val); setPage(1); }}
-                style={{ background: a ? `${color}12` : "transparent", border: a ? `1px solid ${color}30` : "1px solid transparent" }}>
-                <span className="ib-dot" style={{ border: a ? `4px solid ${color}` : "1.5px solid #c8d8de" }} />
-                <span style={{ fontSize: 11, fontWeight: a ? 700 : 500, color: a ? color : "#2d4a55" }}>{label}</span>
+                style={{ background:a?`${color}10`:"transparent", border:a?`1px solid ${color}28`:"1px solid transparent" }}>
+                <span className="ib-dot" style={{ border:a?`4px solid ${color}`:"1.5px solid #c8d8de" }} />
+                <span style={{ fontSize:12, fontWeight:a?700:500, color:a?color:"#2d4a55" }}>{label}</span>
               </label>
             );
           })}
         </div>
-        <div style={{ height: 1, background: "#e4edf1", margin: "0 0 12px" }} />
-        <div style={{ background: "#f7fafb", borderRadius: 11, padding: 10, border: "1px solid #e4edf1" }}>
-          <p style={{ fontSize: 8, fontWeight: 800, color: "#17313f", textTransform: "uppercase", letterSpacing: ".13em", marginBottom: 2 }}>Export</p>
-          <p style={{ fontSize: 10, color: "#94aab5", lineHeight: 1.5, marginBottom: 7 }}>Download filtered records as CSV.</p>
+
+        <div style={{ height:1, background:"#edf1f4", margin:"0 0 14px" }} />
+
+        <div style={{ background:"#f7fafb", borderRadius:14, padding:12, border:"1px solid #e4edf1" }}>
+          <p style={{ fontSize:8.5, fontWeight:700, color:"#17313f", textTransform:"uppercase", letterSpacing:".14em", margin:"0 0 2px" }}>Export</p>
+          <p style={{ fontSize:11, color:"#94aab5", lineHeight:1.6, margin:"0 0 8px" }}>Download filtered records as CSV.</p>
           <button onClick={handleExport} className="ib-expbtn"
-            style={{ background: exportPulse ? "linear-gradient(135deg,#173f4e,#1e5c6e)" : "linear-gradient(135deg,#285b6c,#3a8fa8)" }}>
+            style={{ background:exportPulse?"linear-gradient(135deg,#173f4e,#1e5c6e)":"linear-gradient(135deg,#285b6c,#3a8fa8)" }}>
             <svg width="11" height="11" viewBox="0 0 13 13" fill="none">
-              <path d="M6.5 1v7M4 5.5l2.5 2.5 2.5-2.5M2 10v1.5a1 1 0 001 1h7a1 1 0 001-1V10" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M6.5 1v7M4 5.5l2.5 2.5 2.5-2.5M2 10v1.5a1 1 0 001 1h7a1 1 0 001-1V10" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
             Export {filtered.length} records
           </button>
@@ -698,31 +740,31 @@ export default function AdminStudentsPage() {
   return (
     <>
       <style>{CSS}</style>
-      <div className="ib-page" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div className="ib-page" style={{ display:"flex", flexDirection:"column", gap:12 }}>
 
         {/* Stats */}
         <div className="ib-stats">
           {[
             {
-              label: "Total Students", value: loading ? "…" : students.length, sub: "Registered",
-              bg: "linear-gradient(135deg,#1e5c6e,#3a8fa8)", sh: "#285b6c", d: "0s",
-              icon: <svg width="17" height="17" viewBox="0 0 22 22" fill="none"><path d="M11 10a4 4 0 100-8 4 4 0 000 8zm-7 10a7 7 0 0114 0H4z" fill="rgba(255,255,255,0.9)" /></svg>,
+              label:"Total Students", value:loading?"…":students.length, sub:"Registered",
+              bg:"linear-gradient(135deg,#1e5c6e,#3a8fa8)", sh:"#285b6c", d:"0s",
+              icon:<svg width="17" height="17" viewBox="0 0 22 22" fill="none"><path d="M11 10a4 4 0 100-8 4 4 0 000 8zm-7 10a7 7 0 0114 0H4z" fill="rgba(255,255,255,0.9)"/></svg>,
             },
             {
-              label: "Available", value: loading ? "…" : availCount, sub: "Free right now",
-              bg: "linear-gradient(135deg,#1a6b45,#2d9e6b)", sh: "#1a6b45", d: "0.06s",
-              icon: <svg width="17" height="17" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="9" stroke="rgba(255,255,255,0.9)" strokeWidth="1.5" /><path d="M7 11l3 3 5-5" stroke="rgba(255,255,255,0.9)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>,
+              label:"Available Now", value:loading?"…":availCount, sub:"Free right now",
+              bg:"linear-gradient(135deg,#1a6b45,#2d9e6b)", sh:"#1a6b45", d:"0.06s",
+              icon:<svg width="17" height="17" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="9" stroke="rgba(255,255,255,0.9)" strokeWidth="1.5"/><path d="M7 11l3 3 5-5" stroke="rgba(255,255,255,0.9)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
             },
             {
-              label: "Slots Free", value: loading ? "…" : availCount, sub: "No class now",
-              bg: "linear-gradient(135deg,#173f4e,#285b6c)", sh: "#173f4e", d: "0.12s",
-              icon: <svg width="17" height="17" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="9" stroke="rgba(255,255,255,0.9)" strokeWidth="1.5" /><path d="M11 7v4l2.5 2.5" stroke="rgba(255,255,255,0.9)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>,
+              label:"Busy", value:loading?"…":busyCount, sub:"Marked unavailable",
+              bg:"linear-gradient(135deg,#92400e,#d97706)", sh:"#92400e", d:"0.12s",
+              icon:<svg width="17" height="17" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="9" stroke="rgba(255,255,255,0.9)" strokeWidth="1.5"/><path d="M8 8l6 6M14 8l-6 6" stroke="rgba(255,255,255,0.9)" strokeWidth="2" strokeLinecap="round"/></svg>,
             },
           ].map((st) => (
             <div key={st.label} className="ib-stat"
-              style={{ background: st.bg, boxShadow: `0 6px 20px ${st.sh}44`, animationDelay: st.d, animation: `ibFadeUp .35s ${st.d} both ease` }}>
+              style={{ background:st.bg, boxShadow:`0 6px 20px ${st.sh}44`, animation:`ibFadeUp .35s ${st.d} both ease` }}>
               <div className="ib-stat-ico">{st.icon}</div>
-              <div style={{ minWidth: 0, flex: 1, overflow: "hidden" }}>
+              <div style={{ minWidth:0, flex:1, overflow:"hidden" }}>
                 <div className="ib-sl">{st.label}</div>
                 <div className="ib-sv">{st.value}</div>
                 <div className="ib-ss">{st.sub}</div>
@@ -734,55 +776,56 @@ export default function AdminStudentsPage() {
         {/* Mobile filter bar */}
         <div className="ib-mf">
           <div className="ib-mf-head" onClick={() => setMfOpen((o) => !o)}>
-            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:8 }}>
               <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                <path d="M2 4h12M4 8h8M6 12h4" stroke="#285b6c" strokeWidth="1.5" strokeLinecap="round" />
+                <path d="M2 4h12M4 8h8M6 12h4" stroke="#285b6c" strokeWidth="1.5" strokeLinecap="round"/>
               </svg>
-              <span style={{ fontSize: 12, fontWeight: 700, color: "#17313f", fontFamily: "'Lexend',sans-serif" }}>
-                Filters{filterActive && <span style={{ marginLeft: 5, fontSize: 10, color: "#285b6c" }}> · Active</span>}
+              <span style={{ fontSize:13, fontWeight:700, color:"#17313f", fontFamily:"'Lexend',sans-serif" }}>
+                Filters{filterActive && <span style={{ marginLeft:6, fontSize:11, color:"#285b6c", fontWeight:600 }}> · Active</span>}
               </span>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:8 }}>
               {filterActive && (
                 <button onClick={(e) => { e.stopPropagation(); setAvFilter("all"); setDomainFilter("all"); setPage(1); }}
-                  style={{ border: "none", background: "none", fontSize: 10, color: "#D00026", fontWeight: 700, cursor: "pointer", fontFamily: "'Lexend',sans-serif" }}>
+                  style={{ border:"none", background:"none", fontSize:11, color:"#D00026", fontWeight:700, cursor:"pointer", fontFamily:"'Lexend',sans-serif" }}>
                   Clear
                 </button>
               )}
               <svg width="13" height="13" viewBox="0 0 14 14" fill="none"
-                style={{ transform: mfOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }}>
-                <path d="M2 4l5 5 5-5" stroke="#94aab5" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                style={{ transform:mfOpen?"rotate(180deg)":"none", transition:"transform .2s" }}>
+                <path d="M2 4l5 5 5-5" stroke="#94aab5" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </div>
           </div>
           {mfOpen && (
             <div className="ib-mf-body">
-              <p className="ib-sb-section-title" style={{ paddingTop: 10 }}>Availability</p>
+              <p className="ib-sb-section-title" style={{ paddingTop:10 }}>Availability</p>
               <div className="ib-chips">
                 {([
-                  { val: "all",           label: "All",       cls: "ib-chip-av" },
-                  { val: "available",     label: "Available", cls: "ib-chip-ok" },
-                  { val: "not_available", label: "In Class",  cls: "ib-chip-no" },
-                ] as { val: "all" | "available" | "not_available"; label: string; cls: string }[]).map(({ val, label, cls }) => (
+                  { val:"all",      label:"All",       cls:"ib-chip-av" },
+                  { val:"available",label:"Available", cls:"ib-chip-ok" },
+                  { val:"in_class", label:"In Class",  cls:"ib-chip-cls" },
+                  { val:"busy",     label:"Busy",      cls:"ib-chip-bsy" },
+                ] as { val:"all"|AvailStatus; label:string; cls:string }[]).map(({ val, label, cls }) => (
                   <button key={val} className={`ib-chip${avFilter === val ? " " + cls : ""}`}
                     onClick={() => { setAvFilter(val); setPage(1); }}>
                     {label}
                   </button>
                 ))}
               </div>
-              <p className="ib-sb-section-title" style={{ marginTop: 10 }}>Domain</p>
+              <p className="ib-sb-section-title" style={{ marginTop:12 }}>Domain</p>
               <div className="ib-chips">
-                {(["all", "Technical", "HR", "Marketing"] as DomainFilter[]).map((val) => (
+                {(["all","Technical","HR","Marketing"] as DomainFilter[]).map((val) => (
                   <button key={val} className={`ib-chip${domainFilter === val ? " ib-chip-dom" : ""}`}
                     onClick={() => { setDomainFilter(val); setPage(1); }}>
-                    {val === "all" ? "All" : val}
+                    {val === "all" ? "All Domains" : val}
                   </button>
                 ))}
               </div>
-              <div style={{ marginTop: 10 }}>
+              <div style={{ marginTop:12 }}>
                 <button onClick={handleExport} className="ib-expbtn">
                   <svg width="11" height="11" viewBox="0 0 13 13" fill="none">
-                    <path d="M6.5 1v7M4 5.5l2.5 2.5 2.5-2.5M2 10v1.5a1 1 0 001 1h7a1 1 0 001-1V10" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M6.5 1v7M4 5.5l2.5 2.5 2.5-2.5M2 10v1.5a1 1 0 001 1h7a1 1 0 001-1V10" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                   Export {filtered.length} records
                 </button>
@@ -793,69 +836,61 @@ export default function AdminStudentsPage() {
 
         {/* Main layout */}
         <div className="ib-layout">
-
-          {/* Desktop Sidebar */}
           <div className="ib-sb"><FilterContent /></div>
 
-          {/* Table panel */}
           <div className="ib-panel">
-
             {/* Toolbar */}
             <div className="ib-toolbar">
               <div>
-                <h2 style={{ fontSize: 13, fontWeight: 800, color: "#17313f", letterSpacing: "-0.02em" }}>Student Directory</h2>
-                <p style={{ fontSize: 9, color: "#94aab5", marginTop: 1 }}>
-                  {loading ? "Loading…" : filtered.length === 0 ? "No results"
-                    : `Showing ${Math.min((page - 1) * PER_PAGE + 1, filtered.length)}–${Math.min(page * PER_PAGE, filtered.length)} of ${filtered.length}`}
+                <p style={{ margin:"0 0 3px", fontSize:9, fontWeight:700, color:"#94aab5", textTransform:"uppercase", letterSpacing:".16em" }}>
+                  Admin / Student Directory
+                </p>
+                <h2 style={{ margin:0, fontSize:17, fontWeight:600, color:"#17313f", letterSpacing:"-0.04em", lineHeight:1.1 }}>
+                  Student directory
+                </h2>
+                <p style={{ margin:"3px 0 0", fontSize:11, color:"#94aab5", fontFamily:"'Lexend',sans-serif" }}>
+                  {loading ? "Loading…" : filtered.length === 0 ? "No students match your filters"
+                    : `Showing ${Math.min((page-1)*PER_PAGE+1, filtered.length)}–${Math.min(page*PER_PAGE, filtered.length)} of ${filtered.length} students`}
                 </p>
               </div>
-              <div style={{ position: "relative", flex: "0 1 200px", minWidth: 120 }}>
-                <svg width="11" height="11" viewBox="0 0 14 14" fill="none"
-                  style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", color: "#94aab5", pointerEvents: "none" }}>
-                  <circle cx="6" cy="6" r="4" stroke="currentColor" strokeWidth="1.4" />
-                  <path d="M9 9l3 3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                </svg>
-                <input type="text" placeholder="Search…" value={search}
-                  onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-                  className="ib-search" />
+
+              <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+                <span style={{ display:"inline-flex", alignItems:"center", gap:6, borderRadius:999, border:"1px solid #e4edf1", background:"#f7fafb", padding:"5px 12px", fontSize:12, fontWeight:500, color:"#17313f", whiteSpace:"nowrap" }}>
+  <span style={{ width:6, height:6, background:"#27BD66", borderRadius:"50%", animation:"ibPulse 2s infinite" }} />
+  {currentTime ? `Live · ${formatTime(currentTime)}` : "Live"}
+</span>
+                <div style={{ position:"relative", flex:"0 1 180px", minWidth:110 }}>
+                  <svg width="11" height="11" viewBox="0 0 14 14" fill="none"
+                    style={{ position:"absolute", left:10, top:"50%", transform:"translateY(-50%)", color:"#94aab5", pointerEvents:"none" }}>
+                    <circle cx="6" cy="6" r="4" stroke="currentColor" strokeWidth="1.4"/>
+                    <path d="M9 9l3 3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+                  </svg>
+                  <input type="text" placeholder="Search…" value={search}
+                    onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                    className="ib-search" />
+                </div>
+                <button className="ib-refreshbtn" onClick={() => load(true)} title="Refresh data">
+                  <RefreshCw size={13} strokeWidth={2.2} className={refreshing ? "ib-spin" : ""} style={{ display:"block" }} />
+                </button>
               </div>
             </div>
 
             {error && (
-              <div style={{ padding: 18, textAlign: "center", color: "#D00026", fontSize: 12, fontFamily: "'Lexend',sans-serif" }}>⚠ {error}</div>
+              <div style={{ padding:"14px 20px", background:"#fdf1ed", borderBottom:"1px solid #f1d2ca" }}>
+                <p style={{ margin:0, fontSize:12, color:"#b0442f", fontFamily:"'Lexend',sans-serif", fontWeight:600 }}>⚠ {error}</p>
+              </div>
             )}
 
             {/* Scrollable table */}
-            {/* Scrollable table */}
-<div
-  className="ib-tscroll"
-  onMouseDown={(e) => {
-    const el = e.currentTarget;
-    const startX = e.pageX - el.offsetLeft;
-    const scrollLeft = el.scrollLeft;
-    const onMove = (ev: MouseEvent) => {
-      const x = ev.pageX - el.offsetLeft;
-      el.scrollLeft = scrollLeft - (x - startX);
-    };
-    const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-    };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-  }}
->
+            <div ref={tscrollRef} className="ib-tscroll">
               <table>
                 <thead>
-                  <tr style={{ background: "#f7fafb" }}>
-                    <th style={{ width: 4, padding: 0 }} />
-                    {["Student", "Reg No", "Department", "Program / Sem", "Status"].map((col) => (
-                      <th key={col} style={{
-                        padding: "8px 13px", textAlign: "left",
-                        fontSize: 8, fontFamily: "'Lexend',sans-serif", fontWeight: 800,
-                        color: "#94aab5", textTransform: "uppercase", letterSpacing: ".14em",
-                        borderBottom: "1px solid #f0f5f7", whiteSpace: "nowrap",
-                      }}>{col}</th>
+                  <tr style={{ background:"#f7fafb" }}>
+                    <th style={{ width:4, padding:0 }} />
+                    {["Student","Reg No","Domain","Program / Sem","Status"].map((col) => (
+                      <th key={col} style={{ padding:"10px 16px", textAlign:"left", fontSize:8.5, fontFamily:"'Lexend',sans-serif", fontWeight:700, color:"#94aab5", textTransform:"uppercase", letterSpacing:".16em", borderBottom:"1px solid #f0f5f7", whiteSpace:"nowrap" }}>
+                        {col}
+                      </th>
                     ))}
                   </tr>
                 </thead>
@@ -864,93 +899,64 @@ export default function AdminStudentsPage() {
                     ? Array.from({ length: 6 }).map((_, i) => <SkeletonRow key={i} />)
                     : paginated.length === 0
                       ? (
-                        <tr><td colSpan={6} style={{ padding: 36, textAlign: "center" }}>
-                          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
-                            <svg width="30" height="30" viewBox="0 0 40 40" fill="none">
-                              <circle cx="20" cy="20" r="17" stroke="#e4edf1" strokeWidth="2" />
-                              <path d="M14 20h12M20 14v12" stroke="#c8d8de" strokeWidth="2" strokeLinecap="round" />
+                        <tr><td colSpan={6} style={{ padding:48, textAlign:"center" }}>
+                          <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:8 }}>
+                            <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+                              <circle cx="20" cy="20" r="17" stroke="#e4edf1" strokeWidth="2"/>
+                              <path d="M14 20h12M20 14v12" stroke="#c8d8de" strokeWidth="2" strokeLinecap="round"/>
                             </svg>
-                            <p style={{ margin: 0, fontSize: 12, color: "#94aab5", fontFamily: "'Lexend',sans-serif" }}>No students match your filters</p>
+                            <p style={{ margin:0, fontSize:13, color:"#94aab5", fontFamily:"'Lexend',sans-serif", fontWeight:500 }}>No students match your filters</p>
                           </div>
                         </td></tr>
                       )
                       : paginated.map((s, idx) => {
-                        const name   = getName(s);
-                        const dept   = getDept(s);
-                        const prog   = getProgram(s);
-                        const sem    = getSem(s);
-                        const reg    = getRegNo(s);
-                        const ds     = deptStyle(dept);
+                        const name = getName(s);
+                        const prog = getProgram(s);
+                        const sem  = getSem(s);
+                        const reg  = getRegNo(s);
+                        const ds   = domainStyle(s.domainBucket);
                         const isLast = idx === paginated.length - 1;
                         return (
                           <tr key={s.id} className="ib-row" onClick={() => setSelected(s)}
-                            style={{
-                              borderBottom: isLast ? "none" : "1px solid #f0f5f7",
-                              position: "relative",
-                              animation: `ibRowIn .22s ${idx * .03}s both ease`,
-                            }}>
-                            <td style={{ padding: 0, width: 4, position: "relative" }}>
-                              <span className="ib-accent" />
-                            </td>
+                            style={{ borderBottom:isLast?"none":"1px solid #f0f5f7", position:"relative", animation:`ibRowIn .22s ${idx*.03}s both ease` }}>
+                            <td style={{ padding:0, width:4, position:"relative" }}><span className="ib-accent"/></td>
+
                             {/* Student */}
-                            <td style={{ padding: "10px 13px", whiteSpace: "nowrap" }}>
-                              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                <div style={{
-                                  width: 30, height: 30, borderRadius: "50%",
-                                  background: avatarGrad(name), flexShrink: 0,
-                                  display: "flex", alignItems: "center", justifyContent: "center",
-                                  color: "#fff", fontSize: 10, fontWeight: 700,
-                                  fontFamily: "'Lexend',sans-serif",
-                                  boxShadow: "0 2px 6px rgba(0,0,0,.12)",
-                                }}>{initials(name)}</div>
-                                <span style={{ fontSize: 12, fontWeight: 700, color: "#17313f" }}>{name}</span>
+                            <td style={{ padding:"12px 16px", whiteSpace:"nowrap" }}>
+                              <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+                                <div style={{ width:34, height:34, borderRadius:"50%", background:avatarGrad(name), flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontSize:11, fontWeight:700, fontFamily:"'Lexend',sans-serif", boxShadow:"0 2px 7px rgba(0,0,0,.13)" }}>
+                                  {initials(name)}
+                                </div>
+                                <span style={{ fontSize:13, fontWeight:600, color:"#17313f", letterSpacing:"-0.02em" }}>{name}</span>
                               </div>
                             </td>
+
                             {/* Reg No */}
-                            <td style={{ padding: "10px 13px", whiteSpace: "nowrap" }}>
-                              <span style={{ fontSize: 11, color: "#6e8d9a", fontWeight: 500, fontFamily: "'Lexend',sans-serif" }}>{reg}</span>
+                            <td style={{ padding:"12px 16px", whiteSpace:"nowrap" }}>
+                              <span style={{ fontSize:12, color:"#6e8d9a", fontWeight:500, fontFamily:"'Lexend',sans-serif", letterSpacing:".02em" }}>{reg}</span>
                             </td>
-                            {/* Dept */}
-                            <td style={{ padding: "10px 13px", whiteSpace: "nowrap" }}>
-                              <span style={{
-                                display: "inline-flex", alignItems: "center", gap: 4,
-                                fontSize: 10, fontWeight: 700, color: ds.text,
-                                background: ds.bg, borderRadius: 999, padding: "2px 8px",
-                              }}>
-                                <span style={{ width: 4, height: 4, borderRadius: "50%", background: ds.dot, flexShrink: 0 }} />
-                                {dept}
-                              </span>
-                            </td>
-                            {/* Program / Sem */}
-                            <td style={{ padding: "10px 13px", whiteSpace: "nowrap" }}>
-                              <span style={{ fontSize: 11, color: "#2d4a55", fontFamily: "'Lexend',sans-serif" }}>{prog}</span>
-                              {sem !== "—" && <span style={{ marginLeft: 4, fontSize: 10, color: "#94aab5" }}>· Sem {sem}</span>}
-                            </td>
-                            {/* Status */}
-                            <td style={{ padding: "10px 13px", whiteSpace: "nowrap" }}>
-                              {s.avail === "available" ? (
-                                <span style={{
-                                  display: "inline-flex", alignItems: "center", gap: 4,
-                                  padding: "2px 8px", borderRadius: 999,
-                                  background: "rgba(39,189,102,.09)", border: "1px solid rgba(39,189,102,.22)",
-                                  color: "#1D7942", fontSize: 10, fontWeight: 700,
-                                  fontFamily: "'Lexend',sans-serif",
-                                }}>
-                                  <span className="ib-pulse" style={{ width: 5, height: 5, background: "#27BD66" }} />
-                                  Available
+
+                            {/* Domain */}
+                            <td style={{ padding:"12px 16px", whiteSpace:"nowrap" }}>
+                              {ds ? (
+                                <span style={{ display:"inline-flex", alignItems:"center", gap:5, fontSize:11, fontWeight:700, color:ds.text, background:ds.bg, borderRadius:999, padding:"3px 10px" }}>
+                                  <span style={{ width:5, height:5, borderRadius:"50%", background:ds.dot, flexShrink:0 }}/>
+                                  {s.domain !== "—" ? s.domain : s.domainBucket}
                                 </span>
                               ) : (
-                                <span style={{
-                                  display: "inline-flex", alignItems: "center", gap: 4,
-                                  padding: "2px 8px", borderRadius: 999,
-                                  background: "rgba(208,0,38,.06)", border: "1px solid rgba(208,0,38,.18)",
-                                  color: "#A8001E", fontSize: 10, fontWeight: 700,
-                                  fontFamily: "'Lexend',sans-serif",
-                                }}>
-                                  <span style={{ width: 5, height: 5, background: "#D00026", borderRadius: "50%" }} />
-                                  In Class
-                                </span>
+                                <span style={{ fontSize:12, color:"#94aab5" }}>—</span>
                               )}
+                            </td>
+
+                            {/* Program / Sem */}
+                            <td style={{ padding:"12px 16px", whiteSpace:"nowrap" }}>
+                              <span style={{ fontSize:12.5, color:"#2d4a55", fontFamily:"'Lexend',sans-serif", letterSpacing:"-0.01em" }}>{prog}</span>
+                              {sem !== "—" && <span style={{ marginLeft:5, fontSize:11, color:"#94aab5" }}>· Sem {sem}</span>}
+                            </td>
+
+                            {/* Status */}
+                            <td style={{ padding:"12px 16px", whiteSpace:"nowrap" }}>
+                              <StatusBadge avail={s.avail} />
                             </td>
                           </tr>
                         );
@@ -963,27 +969,18 @@ export default function AdminStudentsPage() {
             {/* Pagination */}
             {!loading && totalPages > 1 && (
               <div className="ib-pgbar">
-                <span style={{ fontSize: 10, color: "#94aab5", fontFamily: "'Lexend',sans-serif" }}>
+                <span style={{ fontSize:11, color:"#94aab5", fontFamily:"'Lexend',sans-serif" }}>
                   Page {page} of {totalPages}
                 </span>
-                <div style={{ display: "flex", gap: 3, flexWrap: "wrap" }}>
-                  <button className="ib-pgbtn" disabled={page === 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}>
-                    <svg width="8" height="8" viewBox="0 0 11 11" fill="none">
-                      <path d="M7 2L3.5 5.5 7 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
+                <div style={{ display:"flex", gap:3, flexWrap:"wrap" }}>
+                  <button className="ib-pgbtn" disabled={page === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                    <svg width="8" height="8" viewBox="0 0 11 11" fill="none"><path d="M7 2L3.5 5.5 7 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
                   </button>
                   {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => i + 1).map((p) => (
-                    <button key={p} className={`ib-pgbtn${p === page ? " on" : ""}`}
-                      onClick={() => setPage(p)}>
-                      {p}
-                    </button>
+                    <button key={p} className={`ib-pgbtn${p === page ? " on" : ""}`} onClick={() => setPage(p)}>{p}</button>
                   ))}
-                  <button className="ib-pgbtn" disabled={page === totalPages}
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
-                    <svg width="8" height="8" viewBox="0 0 11 11" fill="none">
-                      <path d="M4 2l3.5 3.5L4 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
+                  <button className="ib-pgbtn" disabled={page === totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+                    <svg width="8" height="8" viewBox="0 0 11 11" fill="none"><path d="M4 2l3.5 3.5L4 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
                   </button>
                 </div>
               </div>
