@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
+import MeetingsSection from "@/components/MeetingsSection";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type AvailStatus = "available" | "not_available" | "manual_unavailable";
@@ -131,7 +132,7 @@ const CSS = `
     transition: background 0.12s;
   }
   .sp-snapshot-row:hover {
-    background: rgba(139,66,0,0.03) !important;
+    background: rgba(0,0,0,0.03) !important;
   }
 
   .sp-toast {
@@ -139,7 +140,7 @@ const CSS = `
     bottom: 28px;
     left: 50%;
     transform: translateX(-50%) translateY(0);
-    background: #3D2200;
+    background: #000000;
     color: #fff;
     padding: 12px 24px;
     border-radius: 999px;
@@ -262,6 +263,7 @@ function Toast({ msg }: { msg: string }) {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function StudentDashboardPage() {
   const { user } = useAuth();
+  const netid = typeof window !== 'undefined' ? localStorage.getItem('netid') : null;
 
   const [dbData, setDbData]       = useState<any>(null);
   const [availData, setAvailData] = useState<any>(null);
@@ -347,10 +349,10 @@ export default function StudentDashboardPage() {
     : "Unavailable";
   const availColor = avail === "available" ? "#27BD66"
     : avail === "not_available" ? "#D00026"
-    : "#FF8000";
+    : "#000000";
   const availBg = avail === "available" ? "rgba(39,189,102,0.15)"
     : avail === "not_available" ? "rgba(208,0,38,0.15)"
-    : "rgba(255,128,0,0.15)";
+    : "rgba(0,0,0,0.15)";
 
   // ── Today's schedule ──────────────────────────────────────────────────────
   const todaySchedule = useMemo(() => {
@@ -382,7 +384,7 @@ export default function StudentDashboardPage() {
       <>
         <style>{CSS}</style>
         <div className="sp-page" style={{ display:"flex", alignItems:"center", justifyContent:"center", height:300 }}>
-          <div style={{ width:36, height:36, borderRadius:"50%", border:"3px solid #FFCD90", borderTopColor:"#D96600", animation:"spSpin 0.8s linear infinite" }} />
+          <div style={{ width:36, height:36, borderRadius:"50%", border:"3px solid #e5e5e5", borderTopColor:"#000000", animation:"spSpin 0.8s linear infinite" }} />
         </div>
       </>
     );
@@ -399,10 +401,10 @@ export default function StudentDashboardPage() {
         <div
           className="sp-hero"
           style={{
-            background: "linear-gradient(135deg,#8B4200 0%,#D96600 55%,#FF9A00 100%)",
+            background: "linear-gradient(135deg,#000000 0%,#1a1a1a 55%,#333333 100%)",
             borderRadius: 24, padding: "28px 32px",
             position: "relative", overflow: "hidden",
-            boxShadow: "0 16px 40px rgba(139,66,0,0.28)",
+            boxShadow: "0 16px 40px rgba(0,0,0,0.28)",
           }}
         >
           {/* Decorative circles */}
@@ -414,7 +416,7 @@ export default function StudentDashboardPage() {
             <div className="sp-hero-avatar-row" style={{ display:"flex", alignItems:"center", gap:20, minWidth:0 }}>
               <div style={{
                 width:72, height:72, borderRadius:"50%", flexShrink:0,
-                background:"linear-gradient(135deg,#FF9A00,#FFB453)",
+                background:"linear-gradient(135deg,#333333,#666666)",
                 display:"flex", alignItems:"center", justifyContent:"center",
                 color:"#fff", fontSize:24, fontWeight:800,
                 border:"3px solid rgba(255,255,255,0.25)",
@@ -444,9 +446,9 @@ export default function StudentDashboardPage() {
                 <h1 style={{ margin:0, fontSize:26, fontWeight:800, color:"#fff", letterSpacing:"-0.03em", lineHeight:1.1 }}>
                   Welcome, {name.split(" ")[0]}
                 </h1>
-                <p style={{ margin:"6px 0 0", fontSize:13, color:"rgba(255,255,255,0.6)", lineHeight:1.5 }}>
+                {/* <p style={{ margin:"6px 0 0", fontSize:13, color:"rgba(255,255,255,0.6)", lineHeight:1.5 }}>
                   Manage your academic profile, track your progress, and connect with your faculty advisors.
-                </p>
+                </p> */}
               </div>
             </div>
 
@@ -474,11 +476,11 @@ export default function StudentDashboardPage() {
             {/* Student Info Card */}
             <div
               className="sp-card"
-              style={{ background:"#fff", borderRadius:20, border:"1px solid #FFCD90", boxShadow:"0 8px 28px rgba(139,66,0,0.07)", overflow:"hidden", animationDelay:"0.06s" }}
+              style={{ background:"#fff", borderRadius:20, border:"1px solid #e5e5e5", boxShadow:"0 8px 28px rgba(0,0,0,0.07)", overflow:"hidden", animationDelay:"0.06s" }}
             >
               <div style={{ padding:"18px 22px 0" }}>
                 <p style={{ margin:0, fontSize:9, fontWeight:800, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.15em" }}>Student Information</p>
-                <h2 style={{ margin:"3px 0 0", fontSize:15, fontWeight:800, color:"#3D2200" }}>Your Profile</h2>
+                <h2 style={{ margin:"3px 0 0", fontSize:15, fontWeight:800, color:"#000000" }}>Your Profile</h2>
               </div>
 
               <div style={{ padding:"16px 22px 22px" }}>
@@ -493,9 +495,9 @@ export default function StudentDashboardPage() {
                     { label:"Specialization",      value: spec },
                     { label:"Mobile",              value: mobile },
                   ].map(f => (
-                    <div key={f.label} style={{ background:"#FFF9F1", borderRadius:12, padding:"11px 14px", border:"1px solid #FFCD90" }}>
+                    <div key={f.label} style={{ background:"#f9f9f9", borderRadius:12, padding:"11px 14px", border:"1px solid #e5e5e5" }}>
                       <p style={{ margin:0, fontSize:9, fontWeight:700, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.12em" }}>{f.label}</p>
-                      <p style={{ margin:"4px 0 0", fontSize:13, fontWeight:600, color: (f as any).highlight ? "#1D7942" : "#3D2200" }}>{f.value}</p>
+                      <p style={{ margin:"4px 0 0", fontSize:13, fontWeight:600, color: (f as any).highlight ? "#1D7942" : "#000000" }}>{f.value}</p>
                     </div>
                   ))}
                 </div>
@@ -505,15 +507,15 @@ export default function StudentDashboardPage() {
             {/* Current Week Snapshot */}
             <div
               className="sp-card"
-              style={{ background:"#fff", borderRadius:20, border:"1px solid #FFCD90", boxShadow:"0 8px 28px rgba(139,66,0,0.07)", overflow:"hidden", animationDelay:"0.12s" }}
+              style={{ background:"#fff", borderRadius:20, border:"1px solid #e5e5e5", boxShadow:"0 8px 28px rgba(0,0,0,0.07)", overflow:"hidden", animationDelay:"0.12s" }}
             >
               <div style={{ padding:"18px 22px 0", display:"flex", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:8 }}>
                 <div>
                   <p style={{ margin:0, fontSize:9, fontWeight:800, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.15em" }}>Live Schedule</p>
-                  <h2 style={{ margin:"3px 0 0", fontSize:15, fontWeight:800, color:"#3D2200" }}>
+                  <h2 style={{ margin:"3px 0 0", fontSize:15, fontWeight:800, color:"#000000" }}>
                     Current Week Snapshot
                     {dayOrder > 0 && (
-                      <span style={{ marginLeft:8, fontSize:11, fontWeight:600, color:"#D96600", background:"rgba(217,102,0,0.08)", borderRadius:999, padding:"2px 9px" }}>
+                      <span style={{ marginLeft:8, fontSize:11, fontWeight:600, color:"#000000", background:"rgba(0,0,0,0.08)", borderRadius:999, padding:"2px 9px" }}>
                         Day Order {dayOrder}
                       </span>
                     )}
@@ -539,8 +541,8 @@ export default function StudentDashboardPage() {
                       const isPast    = item.state === "past";
                       const isOngoing = item.state === "ongoing";
                       const isUp      = item.state === "upcoming";
-                      const accentColor = isOngoing ? "#D96600" : isUp ? "#27BD66" : "#94aab5";
-                      const bgColor     = isOngoing ? "rgba(217,102,0,0.05)" : isUp ? "rgba(39,189,102,0.04)" : "transparent";
+                      const accentColor = isOngoing ? "#000000" : isUp ? "#27BD66" : "#94aab5";
+                      const bgColor     = isOngoing ? "rgba(0,0,0,0.05)" : isUp ? "rgba(39,189,102,0.04)" : "transparent";
 
                       return (
                         <div
@@ -550,7 +552,7 @@ export default function StudentDashboardPage() {
                             display:"flex", alignItems:"center", gap:14,
                             padding:"12px 14px", borderRadius:12,
                             background: bgColor,
-                            border: isOngoing ? "1px solid rgba(217,102,0,0.15)" : "1px solid transparent",
+                            border: isOngoing ? "1px solid rgba(0,0,0,0.15)" : "1px solid transparent",
                             opacity: isPast ? 0.5 : 1,
                           }}
                         >
@@ -568,7 +570,7 @@ export default function StudentDashboardPage() {
 
                           {/* Course info */}
                           <div className="sp-snapshot-course" style={{ flex:1, minWidth:0 }}>
-                            <p style={{ margin:0, fontSize:13, fontWeight:700, color:"#3D2200", wordBreak:"break-word" }}>
+                            <p style={{ margin:0, fontSize:13, fontWeight:700, color:"#000000", wordBreak:"break-word" }}>
   {item.course.course_title}
 </p>
                             <div className="sp-snapshot-meta" style={{ display:"flex", gap:12, marginTop:3, flexWrap:"wrap" }}>
@@ -580,7 +582,7 @@ export default function StudentDashboardPage() {
 
                           {/* State badge */}
                           {isOngoing && (
-                            <span className="sp-snapshot-badge" style={{ flexShrink:0, padding:"3px 9px", borderRadius:999, background:"rgba(217,102,0,0.1)", color:"#D96600", fontSize:10, fontWeight:700, letterSpacing:"0.05em" }}>
+                            <span className="sp-snapshot-badge" style={{ flexShrink:0, padding:"3px 9px", borderRadius:999, background:"rgba(0,0,0,0.1)", color:"#000000", fontSize:10, fontWeight:700, letterSpacing:"0.05em" }}>
                               IN PROGRESS
                             </span>
                           )}
@@ -609,32 +611,32 @@ export default function StudentDashboardPage() {
             {/* Faculty Advisor */}
             <div
               className="sp-card"
-              style={{ background:"#fff", borderRadius:20, border:"1px solid #FFCD90", boxShadow:"0 8px 28px rgba(139,66,0,0.07)", padding:"20px 22px", animationDelay:"0.08s" }}
+              style={{ background:"#fff", borderRadius:20, border:"1px solid #e5e5e5", boxShadow:"0 8px 28px rgba(0,0,0,0.07)", padding:"20px 22px", animationDelay:"0.08s" }}
             >
               <p style={{ margin:"0 0 14px", fontSize:9, fontWeight:800, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.15em" }}>Faculty Advisor</p>
 
               {faName !== "—" ? (
                 <div className="sp-advisor-row">
-                  <div style={{ width:54, height:54, borderRadius:"50%", background:"linear-gradient(135deg,#D96600,#FF9A00)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, color:"#fff", fontSize:18, fontWeight:700 }}>
+                  <div style={{ width:54, height:54, borderRadius:"50%", background:"linear-gradient(135deg,#000000,#333333)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, color:"#fff", fontSize:18, fontWeight:700 }}>
                     {faName.split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase()}
                   </div>
                   <div style={{ flex:1, minWidth:0 }}>
-                    <p style={{ margin:0, fontSize:14, fontWeight:800, color:"#3D2200" }}>{faName}</p>
+                    <p style={{ margin:0, fontSize:14, fontWeight:800, color:"#000000" }}>{faName}</p>
                     <p style={{ margin:"2px 0 0", fontSize:11, color:"#94aab5" }}> Faculty Advisor</p>
                     {faEmail !== "—" && (
                       <div style={{ display:"flex", alignItems:"center", gap:5, marginTop:8 }}>
-                        <div style={{ width:28, height:28, borderRadius:8, background:"rgba(217,102,0,0.08)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
-                          <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><rect x="1" y="3" width="12" height="8" rx="1.5" stroke="#D96600" strokeWidth="1.2"/><path d="M1 4l6 4 6-4" stroke="#D96600" strokeWidth="1.2"/></svg>
+                        <div style={{ width:28, height:28, borderRadius:8, background:"rgba(0,0,0,0.08)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                          <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><rect x="1" y="3" width="12" height="8" rx="1.5" stroke="#000000" strokeWidth="1.2"/><path d="M1 4l6 4 6-4" stroke="#000000" strokeWidth="1.2"/></svg>
                         </div>
-                        <span style={{ fontSize:11, color:"#D96600", fontWeight:600, wordBreak:"break-all" }}>{faEmail}</span>
+                        <span style={{ fontSize:11, color:"#000000", fontWeight:600, wordBreak:"break-all" }}>{faEmail}</span>
                       </div>
                     )}
                     {faPhone !== "—" && (
                       <div style={{ display:"flex", alignItems:"center", gap:5, marginTop:6 }}>
-                        <div style={{ width:28, height:28, borderRadius:8, background:"rgba(217,102,0,0.08)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
-                          <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M3 1h2.5l1 2.5-1.5 1a7 7 0 003.5 3.5l1-1.5 2.5 1V10a1.5 1.5 0 01-1.5 1.5A10.5 10.5 0 011.5 2.5 1.5 1.5 0 013 1z" stroke="#D96600" strokeWidth="1.1" fill="none"/></svg>
+                        <div style={{ width:28, height:28, borderRadius:8, background:"rgba(0,0,0,0.08)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                          <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M3 1h2.5l1 2.5-1.5 1a7 7 0 003.5 3.5l1-1.5 2.5 1V10a1.5 1.5 0 01-1.5 1.5A10.5 10.5 0 011.5 2.5 1.5 1.5 0 013 1z" stroke="#000000" strokeWidth="1.1" fill="none"/></svg>
                         </div>
-                        <span style={{ fontSize:11, color:"#D96600", fontWeight:600 }}>{faPhone}</span>
+                        <span style={{ fontSize:11, color:"#000000", fontWeight:600 }}>{faPhone}</span>
                       </div>
                     )}
                   </div>
@@ -650,12 +652,12 @@ export default function StudentDashboardPage() {
                 <div style={{ marginTop: faName !== "—" ? 14 : 0, paddingTop: faName !== "—" ? 14 : 0, borderTop: faName !== "—" ? "1px solid #f0f5f7" : "none" }}>
                   <p style={{ margin:"0 0 8px", fontSize:9, fontWeight:700, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.12em" }}>Academic Advisor</p>
                   <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-                    <div style={{ width:34, height:34, borderRadius:"50%", background:"linear-gradient(135deg,#FF9A00,#FFB453)", display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontSize:12, fontWeight:700, flexShrink:0 }}>
+                    <div style={{ width:34, height:34, borderRadius:"50%", background:"linear-gradient(135deg,#333333,#666666)", display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontSize:12, fontWeight:700, flexShrink:0 }}>
                       {aaName.split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase()}
                     </div>
                     <div style={{ minWidth:0 }}>
-                      <p style={{ margin:0, fontSize:12, fontWeight:700, color:"#3D2200" }}>{aaName}</p>
-                      {aaEmail !== "—" && <p style={{ margin:"2px 0 0", fontSize:11, color:"#D96600", wordBreak:"break-all" }}>{aaEmail}</p>}
+                      <p style={{ margin:0, fontSize:12, fontWeight:700, color:"#000000" }}>{aaName}</p>
+                      {aaEmail !== "—" && <p style={{ margin:"2px 0 0", fontSize:11, color:"#000000", wordBreak:"break-all" }}>{aaEmail}</p>}
                     </div>
                   </div>
                 </div>

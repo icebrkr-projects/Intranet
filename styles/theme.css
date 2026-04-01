@@ -8,14 +8,14 @@
   --color-app-text: var(--app-text);
   --color-app-muted: var(--app-muted);
 
-  /* ── Brand (Amber) semantic aliases ── */
+  /* ── Brand (Mono) semantic aliases ── */
   --color-brand-50: var(--brand-50);
   --color-brand-100: var(--brand-100);
   --color-brand-300: var(--brand-300);
   --color-brand-500: var(--brand-500);
   --color-brand-700: var(--brand-700);
 
-  /* ── Accent (Amber lighter) ── */
+  /* ── Accent (Mono lighter) ── */
   --color-accent-100: var(--accent-100);
   --color-accent-500: var(--accent-500);
 
@@ -23,7 +23,7 @@
   --color-success-100: var(--success-100);
   --color-success-600: var(--success-600);
 
-  /* ── Warning / Amber warm tones ── */
+  /* ── Warning / Mono warm tones ── */
   --color-warning-100: var(--warning-100);
   --color-warning-700: var(--warning-700);
 
@@ -31,17 +31,17 @@
   --color-error-100: var(--error-100);
   --color-error-500: var(--error-500);
 
-  /* ── Amber palette ── */
-  --color-amber-900: var(--amber-900);
-  --color-amber-800: var(--amber-800);
-  --color-amber-700: var(--amber-700);
-  --color-amber-600: var(--amber-600);
-  --color-amber-500: var(--amber-500);
-  --color-amber-400: var(--amber-400);
-  --color-amber-300: var(--amber-300);
-  --color-amber-200: var(--amber-200);
-  --color-amber-100: var(--amber-100);
-  --color-amber-50: var(--amber-50);
+  /* ── Mono palette ── */
+  --color-mono-900: var(--mono-900);
+  --color-mono-800: var(--mono-800);
+  --color-mono-700: var(--mono-700);
+  --color-mono-600: var(--mono-600);
+  --color-mono-500: var(--mono-500);
+  --color-mono-400: var(--mono-400);
+  --color-mono-300: var(--mono-300);
+  --color-mono-200: var(--mono-200);
+  --color-mono-100: var(--mono-100);
+  --color-mono-50: var(--mono-50);
 
   /* ── Green palette ── */
   --color-green-900: var(--green-900);
@@ -70,8 +70,8 @@
   /* ── Radii & Shadows ── */
   --radius-card: 24px;
   --radius-panel: 30px;
-  --shadow-soft: 0 20px 45px rgba(139, 66, 0, 0.06);
-  --shadow-card: 0 12px 30px rgba(139, 66, 0, 0.08);
+  --shadow-soft: 0 20px 45px rgba(0, 0, 0, 0.04);
+  --shadow-card: 0 12px 30px rgba(0, 0, 0, 0.05);
 }
 
 :root {
@@ -79,17 +79,17 @@
      COLOR PALETTES
      ═══════════════════════════════════════════ */
 
-  /* ── Amber · Warmth & Energy ── */
-  --amber-900: #8B4200;
-  --amber-800: #AF5200;
-  --amber-700: #D96600;
-  --amber-600: #FF8000;
-  --amber-500: #FF9A00;
-  --amber-400: #FFB453;
-  --amber-300: #FFCD90;
-  --amber-200: #FFE6C8;
-  --amber-100: #FFF9F1;
-  --amber-50:  #FFFFFF;
+  /* ── Mono · Black & White ── */
+  --mono-900: #000000;
+  --mono-800: #1a1a1a;
+  --mono-700: #333333;
+  --mono-600: #4d4d4d;
+  --mono-500: #666666;
+  --mono-400: #808080;
+  --mono-300: #999999;
+  --mono-200: #b3b3b3;
+  --mono-100: #cccccc;
+  --mono-50:  #e6e6e6;
 
   /* ── Green · Success & Growth ── */
   --green-900: #136035;
@@ -120,32 +120,32 @@
      ═══════════════════════════════════════════ */
 
   /* App chrome */
-  --app-bg: #FFF9F1;
+  --app-bg: #FFFFFF;
   --app-surface: #FFFFFF;
-  --app-surface-strong: #FFF9F1;
-  --app-panel: #FFE6C8;
-  --app-border: #FFCD90;
-  --app-text: #3D2200;
-  --app-muted: #8B6A3E;
+  --app-surface-strong: #F5F5F5;
+  --app-panel: #F9F9F9;
+  --app-border: #E5E5E5;
+  --app-text: #000000;
+  --app-muted: #666666;
 
-  /* Brand — derived from Amber */
-  --brand-50:  #FFF9F1;
-  --brand-100: #FFE6C8;
-  --brand-300: #FFB453;
-  --brand-500: #D96600;
-  --brand-700: #8B4200;
+  /* Brand — derived from Mono */
+  --brand-50:  #F5F5F5;
+  --brand-100: #E5E5E5;
+  --brand-300: #999999;
+  --brand-500: #333333;
+  --brand-700: #000000;
 
-  /* Accent — Amber highlights */
-  --accent-100: #FFE6C8;
-  --accent-500: #FF9A00;
+  /* Accent — Mono highlights */
+  --accent-100: #E5E5E5;
+  --accent-500: #333333;
 
   /* Success — derived from Green */
   --success-100: #E2F6E8;
   --success-600: #1C9752;
 
-  /* Warning — warm Amber tones */
-  --warning-100: #FFE6C8;
-  --warning-700: #AF5200;
+  /* Warning — neutral/mono tones */
+  --warning-100: #E5E5E5;
+  --warning-700: #333333;
 
   /* Error — derived from Red */
   --error-100: #FFDEE1;
@@ -153,9 +153,7 @@
 }
 
 body {
-  background:
-    radial-gradient(circle at top left, rgba(255, 154, 0, 0.10), transparent 28%),
-    linear-gradient(180deg, #FFFCF7 0%, var(--app-bg) 100%);
+  background: var(--app-bg);
   color: var(--app-text);
 }
 
@@ -170,24 +168,24 @@ body {
 }
 
 .app-card {
-  background: color-mix(in srgb, var(--app-surface) 94%, white 6%);
+  background: var(--app-surface);
   border: 1px solid var(--app-border);
   border-radius: 24px;
-  box-shadow: 0 12px 30px rgba(139, 66, 0, 0.08);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.04);
 }
 
 .app-panel {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 249, 241, 0.96) 100%);
+  background: var(--app-panel);
   border: 1px solid var(--app-border);
   border-radius: 30px;
-  box-shadow: 0 20px 45px rgba(139, 66, 0, 0.06);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.03);
 }
 
 .app-sidebar {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 249, 241, 0.95) 100%);
-  border: 1px solid rgba(255, 205, 144, 0.95);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
   border-radius: 30px;
-  box-shadow: 0 22px 48px rgba(139, 66, 0, 0.06);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.03);
 }
 
 .eyebrow {
@@ -222,8 +220,12 @@ body {
   font-size: 0.95rem;
   font-weight: 600;
   color: white;
-  background: linear-gradient(135deg, var(--brand-500) 0%, var(--brand-700) 100%);
-  box-shadow: 0 14px 26px rgba(139, 66, 0, 0.2);
+  background: var(--brand-700);
+  box-shadow: 0 14px 26px rgba(0, 0, 0, 0.1);
+  transition: opacity 0.2s;
+}
+.btn-primary:hover {
+  opacity: 0.85;
 }
 
 .btn-secondary {
@@ -236,15 +238,19 @@ body {
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--brand-700);
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--app-surface);
   border: 1px solid var(--app-border);
+  transition: background 0.2s;
+}
+.btn-secondary:hover {
+  background: var(--app-surface-strong);
 }
 
 .input-field {
   width: 100%;
   border-radius: 16px;
   border: 1px solid var(--app-border);
-  background: rgba(255, 255, 255, 0.84);
+  background: var(--app-surface);
   padding: 0.9rem 1rem;
   font-size: 0.95rem;
   color: var(--app-text);
@@ -253,6 +259,9 @@ body {
 
 .input-field::placeholder {
   color: var(--app-muted);
+}
+.input-field:focus {
+  border-color: var(--brand-700);
 }
 
 .chip {
@@ -294,7 +303,7 @@ body {
 
 .nav-pill.is-active {
   color: var(--brand-700);
-  background: linear-gradient(135deg, rgba(255, 230, 200, 0.9) 0%, rgba(255, 249, 241, 0.95) 100%);
+  background: var(--brand-50);
 }
 
 .feature-grid {
@@ -306,7 +315,7 @@ body {
 .soft-stat {
   border: 1px solid var(--app-border);
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.76);
+  background: var(--app-surface);
   padding: 1rem;
 }
 
@@ -335,7 +344,7 @@ body {
   gap: 0.35rem;
   border-radius: 999px;
   padding: 0.45rem 0.7rem;
-  background: var(--amber-200);
+  background: var(--brand-50);
   color: var(--brand-700);
   font-size: 0.78rem;
   font-weight: 600;
@@ -348,17 +357,17 @@ body {
   justify-content: center;
   border-radius: 18px;
   border: 1px solid var(--app-border);
-  background: rgba(255, 255, 255, 0.78);
+  background: var(--app-surface);
   padding: 0.85rem 1rem;
   font-weight: 600;
   color: var(--brand-700);
 }
 
 .domain-pill.is-active {
-  border-color: transparent;
-  background: linear-gradient(135deg, var(--brand-500) 0%, var(--brand-700) 100%);
+  border-color: var(--brand-700);
+  background: var(--brand-700);
   color: white;
-  box-shadow: 0 14px 30px rgba(139, 66, 0, 0.18);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.1);
 }
 
 .availability-cell {
@@ -367,13 +376,13 @@ body {
 }
 
 .availability-cell.free {
-  background: var(--amber-300);
+  background: var(--brand-50);
 }
 
 .availability-cell.mixed {
-  background: var(--amber-600);
+  background: var(--mono-300);
 }
 
 .availability-cell.busy {
-  background: var(--amber-900);
+  background: var(--brand-700);
 }

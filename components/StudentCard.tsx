@@ -37,7 +37,7 @@ export default function StudentCard({ student, profile }: StudentCardProps) {
       
       {/* Top */}
       <div className="flex items-center gap-3 mb-3">
-        <div className="relative w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0" style={{ background: "linear-gradient(135deg, #D96600, #FF9A00)" }}>
+        <div className="relative w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0" style={{ background: "linear-gradient(135deg, #7d7d7d, #a7a7a7)" }}>
           {avatarUrl ? (
             <Image src={avatarUrl} alt={name} fill sizes="40px" className="object-cover" />
           ) : (
@@ -56,22 +56,22 @@ export default function StudentCard({ student, profile }: StudentCardProps) {
           </p>
         </div>
 
-        <span className="ml-auto text-xs px-2 py-1 rounded-full" style={{ background: "#E2F6E8", color: "#1C9752" }}>
+        <span className="ml-auto text-xs px-2 py-1 rounded-full" style={{ background: "#eeeeee", color: "#6a6a6a" }}>
           Available
         </span>
       </div>
 
       {/* Skills */}
       <div className="flex flex-wrap gap-2 mb-3">
-        <span className="text-xs px-2 py-1 rounded" style={{ background: "#FFE6C8", color: "#8B4200" }}>React</span>
-        <span className="text-xs px-2 py-1 rounded" style={{ background: "#FFE6C8", color: "#8B4200" }}>Python</span>
+        <span className="text-xs px-2 py-1 rounded" style={{ background: "#eaeaea", color: "#505050" }}>React</span>
+        <span className="text-xs px-2 py-1 rounded" style={{ background: "#eaeaea", color: "#505050" }}>Python</span>
       </div>
 
       {/* Bottom */}
       <div className="flex justify-between text-xs text-gray-500">
         <button>📩</button>
         <button>📞</button>
-        <button className="font-medium" style={{ color: "#D96600" }}>
+        <button className="font-medium" style={{ color: "#7d7d7d" }}>
           View Profile
         </button>
       </div>

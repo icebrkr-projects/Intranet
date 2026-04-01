@@ -84,8 +84,8 @@ export default function LoginPage() {
 
     try {
       if (netid === "admin@icebrkr.com" && password === "12345678") {
-        document.cookie = "loggedIn=true; path=/";
-        document.cookie = "role=admin; path=/";
+        document.cookie = "loggedIn=true; path=/; max-age=86400";
+        document.cookie = "role=admin; path=/; max-age=86400";
         router.push("/admin");
         return;
       }
@@ -153,20 +153,42 @@ export default function LoginPage() {
         }
 
         localStorage.setItem("studentData", JSON.stringify(apiData));
+        localStorage.setItem("netid", netid);
         window.dispatchEvent(new Event("student-data-updated"));
-        document.cookie = "loggedIn=true; path=/";
-        document.cookie = "role=student; path=/";
-        router.push("/student");
+        document.cookie = "loggedIn=true; path=/; max-age=86400";
+        document.cookie = "role=student; path=/; max-age=86400";
+        // Check if profile exists
+        const { data: profile } = await supabase
+          .from("student_profiles")
+          .select("id")
+          .eq("student_netid", netid)
+          .maybeSingle();
+        if (!profile) {
+          router.push("/student/profile");
+        } else {
+          router.push("/student");
+        }
         return;
       }
 
       if (user) {
         console.warn("Using cached student data because live refresh failed");
         localStorage.setItem("studentData", JSON.stringify(user.data));
+        localStorage.setItem("netid", netid);
         window.dispatchEvent(new Event("student-data-updated"));
-        document.cookie = "loggedIn=true; path=/";
-        document.cookie = "role=student; path=/";
-        router.push("/student");
+        document.cookie = "loggedIn=true; path=/; max-age=86400";
+        document.cookie = "role=student; path=/; max-age=86400";
+        // Check if profile exists
+        const { data: profile } = await supabase
+          .from("student_profiles")
+          .select("id")
+          .eq("student_netid", netid)
+          .maybeSingle();
+        if (!profile) {
+          router.push("/student/profile");
+        } else {
+          router.push("/student");
+        }
         return;
       }
 
@@ -179,13 +201,13 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-[#b6ebff]/40 via-[#f8fafb] to-[#d4e6e9]/40">
+    <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-[#dddddd]/40 via-[#fafafa] to-[#e1e1e1]/40">
       <div className="w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-xl p-6 sm:p-8">
-        <div className="w-12 h-12 bg-[#285b6c] rounded-xl flex items-center justify-center text-white text-xl mx-auto mb-4">
+        <div className="w-12 h-12 bg-[#4e4e4e] rounded-xl flex items-center justify-center text-white text-xl mx-auto mb-4">
           🎓
         </div>
 
-        <h1 className="text-center text-lg font-semibold text-[#17313f]">
+        <h1 className="text-center text-lg font-semibold text-[#2b2b2b]">
           Icebrkr Student Network
         </h1>
         <p className="text-center text-xs text-gray-400 mt-1 mb-6">
@@ -202,7 +224,7 @@ export default function LoginPage() {
               placeholder="name@university.edu"
               value={netid}
               onChange={(e) => setNetid(e.target.value)}
-              className="w-full mt-1 px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#285b6c]"
+              className="w-full mt-1 px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#4e4e4e]"
               required
             />
           </div>
@@ -215,7 +237,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="text-[10px] text-[#285b6c]"
+                className="text-[10px] text-[#4e4e4e]"
               >
                 {showPassword ? "Hide" : "Show"}
               </button>
@@ -226,7 +248,7 @@ export default function LoginPage() {
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full mt-1 px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#285b6c]"
+              className="w-full mt-1 px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#4e4e4e]"
               required
             />
           </div>
@@ -234,7 +256,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#285b6c] hover:bg-[#1f4a58] text-white py-2 rounded-lg text-sm font-semibold transition disabled:opacity-50"
+            className="w-full bg-[#4e4e4e] hover:bg-[#3f3f3f] text-white py-2 rounded-lg text-sm font-semibold transition disabled:opacity-50"
           >
             {loading ? "Logging in..." : "Login →"}
           </button>

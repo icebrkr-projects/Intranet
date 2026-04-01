@@ -177,10 +177,10 @@ export function RoleShell({
             <Image src="/logo.png" alt="Icebrkr Logo" width={42} height={42} className="object-cover w-full h-full" />
           </div>
           <div>
-            <p style={{ fontWeight: 800, fontSize: "16px", color: "#111827", lineHeight: 1.2, margin: 0 }}>
+            <p style={{ fontWeight: 800, fontSize: "16px", color: "#181818", lineHeight: 1.2, margin: 0 }}>
               Icebrkr
             </p>
-            <p style={{ fontSize: "10px", color: "#9CA3AF", textTransform: "uppercase", letterSpacing: "0.08em", margin: 0 }}>
+            <p style={{ fontSize: "10px", color: "#a2a2a2", textTransform: "uppercase", letterSpacing: "0.08em", margin: 0 }}>
               {productLabel}
             </p>
           </div>
@@ -204,25 +204,25 @@ export function RoleShell({
                   fontSize: "13.5px",
 
                   fontWeight: isActive ? 700 : 500,
-                  color: isActive ? "#D96600" : "#6B7280",
+                  color: isActive ? "#7d7d7d" : "#727272",
                   background: isActive
-                    ? "linear-gradient(135deg,rgba(217,102,0,0.10) 0%,rgba(255,154,0,0.07) 100%)"
+                    ? "linear-gradient(135deg,rgba(125,125,125,0.10) 0%,rgba(167,167,167,0.07) 100%)"
                     : "transparent",
                   textDecoration: "none",
                   transition: "all 0.15s ease",
-                  borderLeft: isActive ? "3px solid #D96600" : "3px solid transparent",
+                  borderLeft: isActive ? "3px solid #7d7d7d" : "3px solid transparent",
                   marginBottom: "1px",
                 }}
                 onMouseEnter={(e) => {
                   if (!isActive) {
-                    (e.currentTarget as HTMLAnchorElement).style.background = "#F9FAFB";
-                    (e.currentTarget as HTMLAnchorElement).style.color = "#374151";
+                    (e.currentTarget as HTMLAnchorElement).style.background = "#fafafa";
+                    (e.currentTarget as HTMLAnchorElement).style.color = "#404040";
                   }
                 }}
                 onMouseLeave={(e) => {
                   if (!isActive) {
                     (e.currentTarget as HTMLAnchorElement).style.background = "transparent";
-                    (e.currentTarget as HTMLAnchorElement).style.color = "#6B7280";
+                    (e.currentTarget as HTMLAnchorElement).style.color = "#727272";
                   }
                 }}
               >
@@ -240,12 +240,12 @@ export function RoleShell({
         </nav>
 
         {/* Bottom */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "2px", paddingTop: "12px", borderTop: "1px solid #F3F4F6" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "2px", paddingTop: "12px", borderTop: "1px solid #f4f4f4" }}>
           <Link
             href="/settings"
             onClick={onLinkClick}
-            style={{ display: "flex", alignItems: "center", gap: "11px", padding: "10px 14px", borderRadius: "12px", fontSize: "13.5px", fontWeight: 500, color: "#6B7280", textDecoration: "none", borderLeft: "3px solid transparent", transition: "background 0.15s" }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.background = "#F9FAFB"; }}
+            style={{ display: "flex", alignItems: "center", gap: "11px", padding: "10px 14px", borderRadius: "12px", fontSize: "13.5px", fontWeight: 500, color: "#727272", textDecoration: "none", borderLeft: "3px solid transparent", transition: "background 0.15s" }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.background = "#fafafa"; }}
             onMouseLeave={(e) => { (e.currentTarget as HTMLAnchorElement).style.background = "transparent"; }}
           >
             <span style={{ width: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.55, flexShrink: 0 }}>
@@ -259,8 +259,8 @@ export function RoleShell({
 
           <button
             onClick={() => { onLinkClick?.(); logout(); }}
-            style={{ display: "flex", alignItems: "center", gap: "11px", padding: "10px 14px", borderRadius: "12px", fontSize: "13.5px", fontWeight: 500, color: "#D00026", background: "none", border: "none", cursor: "pointer", textAlign: "left", borderLeft: "3px solid transparent", width: "100%", transition: "background 0.15s" }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#FFF4F5"; }}
+            style={{ display: "flex", alignItems: "center", gap: "11px", padding: "10px 14px", borderRadius: "12px", fontSize: "13.5px", fontWeight: 500, color: "#434343", background: "none", border: "none", cursor: "pointer", textAlign: "left", borderLeft: "3px solid transparent", width: "100%", transition: "background 0.15s" }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#f7f7f7"; }}
             onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
           >
             <span style={{ width: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -279,7 +279,7 @@ export function RoleShell({
     <>
       <style>{SHELL_CSS}</style>
 
-      <div style={{ minHeight: "100vh", display: "flex", backgroundColor: "#FFF9F1" }}>
+      <div style={{ minHeight: "100vh", display: "flex", backgroundColor: "#fafafa" }}>
 
         {/* ── Desktop Sidebar ──────────────────────────────────────── */}
         <aside
@@ -289,7 +289,7 @@ export function RoleShell({
             flexShrink: 0,
             backgroundColor: "#ffffff",
             padding: "24px 16px",
-            boxShadow: "1px 0 0 0 #FFCD90",
+            boxShadow: "1px 0 0 0 #d5d5d5",
             flexDirection: "column",
             position: "sticky",
             top: 0,
@@ -308,7 +308,7 @@ export function RoleShell({
               position: "fixed",
               inset: 0,
               zIndex: 200,
-              background: "rgba(17,24,39,0.45)",
+              background: "rgba(24,24,24,0.45)",
               backdropFilter: "blur(3px)",
               animation: drawerClosing ? "shellFadeOut 0.22s ease forwards" : "shellFadeIn 0.22s ease forwards",
             }}
@@ -347,8 +347,8 @@ export function RoleShell({
                 height: "32px",
                 borderRadius: "50%",
                 border: "none",
-                background: "#F3F4F6",
-                color: "#6B7280",
+                background: "#f4f4f4",
+                color: "#727272",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -357,8 +357,8 @@ export function RoleShell({
                 fontWeight: 600,
                 transition: "background 0.15s",
               }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#E5E7EB"; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#F3F4F6"; }}
+              onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#e7e7e7"; }}
+              onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#f4f4f4"; }}
             >
               ×
             </button>
@@ -405,17 +405,17 @@ export function RoleShell({
                   height: "36px",
                   borderRadius: "10px",
                   border: "none",
-                  background: "#F3F4F6",
+                  background: "#f4f4f4",
                   display: "none",
                   alignItems: "center",
                   justifyContent: "center",
                   cursor: "pointer",
-                  color: "#374151",
+                  color: "#404040",
                   flexShrink: 0,
                   transition: "background 0.15s",
                 }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#E5E7EB"; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#F3F4F6"; }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#e7e7e7"; }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#f4f4f4"; }}
                 aria-label="Open menu"
               >
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
@@ -424,10 +424,10 @@ export function RoleShell({
               </button>
 
               <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
-                <h1 style={{ fontWeight: 700, fontSize: "17px", color: "#111827", margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                <h1 style={{ fontWeight: 700, fontSize: "17px", color: "#181818", margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {derivedTitle}
                 </h1>
-                <span style={{ fontSize: "11px", fontWeight: 600, color: "#8B4200", backgroundColor: "#FFE6C8", padding: "3px 10px", borderRadius: "20px", letterSpacing: "0.04em", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>
+                <span style={{ fontSize: "11px", fontWeight: 600, color: "#505050", backgroundColor: "#eaeaea", padding: "3px 10px", borderRadius: "20px", letterSpacing: "0.04em", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>
                   {derivedSubtitle}
                 </span>
               </div>
@@ -437,7 +437,7 @@ export function RoleShell({
             <div className="shell-header-right-gap" style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
               {/* Search */}
               <div style={{ position: "relative" }}>
-                <svg width="14" height="14" viewBox="0 0 15 15" fill="none" style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)", color: "#9CA3AF", pointerEvents: "none" }}>
+                <svg width="14" height="14" viewBox="0 0 15 15" fill="none" style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)", color: "#a2a2a2", pointerEvents: "none" }}>
                   <circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" strokeWidth="1.4" />
                   <path d="M10 10l3 3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
                 </svg>
@@ -445,14 +445,14 @@ export function RoleShell({
                   type="text"
                   placeholder="Search events..."
                   className="shell-search-input"
-                  style={{ paddingLeft: "32px", paddingRight: "14px", paddingTop: "7px", paddingBottom: "7px", border: "1px solid #E5E7EB", borderRadius: "50px", fontSize: "13px", color: "#374151", backgroundColor: "#F9FAFB", outline: "none", transition: "border 0.15s, box-shadow 0.15s" }}
-                  onFocus={(e) => { e.currentTarget.style.borderColor = "#FF9A00"; e.currentTarget.style.boxShadow = "0 0 0 3px rgba(255,154,0,0.12)"; }}
-                  onBlur={(e) => { e.currentTarget.style.borderColor = "#FFCD90"; e.currentTarget.style.boxShadow = "none"; }}
+                  style={{ paddingLeft: "32px", paddingRight: "14px", paddingTop: "7px", paddingBottom: "7px", border: "1px solid #e7e7e7", borderRadius: "50px", fontSize: "13px", color: "#404040", backgroundColor: "#fafafa", outline: "none", transition: "border 0.15s, box-shadow 0.15s" }}
+                  onFocus={(e) => { e.currentTarget.style.borderColor = "#a7a7a7"; e.currentTarget.style.boxShadow = "0 0 0 3px rgba(167,167,167,0.12)"; }}
+                  onBlur={(e) => { e.currentTarget.style.borderColor = "#d5d5d5"; e.currentTarget.style.boxShadow = "none"; }}
                 />
               </div>
 
               {/* Bell */}
-              <button style={{ width: "34px", height: "34px", borderRadius: "50%", border: "none", backgroundColor: "#F3F4F6", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#6B7280", flexShrink: 0 }}>
+              <button style={{ width: "34px", height: "34px", borderRadius: "50%", border: "none", backgroundColor: "#f4f4f4", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#727272", flexShrink: 0 }}>
                 <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
                   <path d="M8 1a5 5 0 00-5 5v3l-1.5 2h13L13 9V6a5 5 0 00-5-5z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
                   <path d="M6.5 13a1.5 1.5 0 003 0" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -460,7 +460,7 @@ export function RoleShell({
               </button>
 
               {/* Help */}
-              <button style={{ width: "34px", height: "34px", borderRadius: "50%", border: "none", backgroundColor: "#F3F4F6", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#6B7280", flexShrink: 0 }}>
+              <button style={{ width: "34px", height: "34px", borderRadius: "50%", border: "none", backgroundColor: "#f4f4f4", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#727272", flexShrink: 0 }}>
                 <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
                   <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.4" />
                   <path d="M6 6.5C6 5.4 6.9 4.5 8 4.5s2 .9 2 2c0 1.5-2 1.5-2 3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -470,10 +470,10 @@ export function RoleShell({
 
               {/* Avatar + Name */}
               <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
-                <div style={{ width: "34px", height: "34px", borderRadius: "50%", background: "linear-gradient(135deg,#D96600 0%,#FF9A00 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontSize: "13px", fontWeight: 700, boxShadow: "0 2px 8px rgba(217,102,0,0.25)", flexShrink: 0 }}>
+                <div style={{ width: "34px", height: "34px", borderRadius: "50%", background: "linear-gradient(135deg,#7d7d7d 0%,#a7a7a7 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontSize: "13px", fontWeight: 700, boxShadow: "0 2px 8px rgba(125,125,125,0.25)", flexShrink: 0 }}>
                   {userInitial}
                 </div>
-                <span className="shell-avatar-name" style={{ fontSize: "13px", color: "#374151", fontWeight: 600, whiteSpace: "nowrap" }}>
+                <span className="shell-avatar-name" style={{ fontSize: "13px", color: "#404040", fontWeight: 600, whiteSpace: "nowrap" }}>
                   {userName.split(" ")[0]}
                 </span>
               </div>

@@ -10,6 +10,7 @@ export const studentNav: NavItem[] = [
   { label: "Profile", href: "/student/profile" },
   { label: "Timetable", href: "/student/timetable" },
   { label: "Availability", href: "/student/availability" },
+  { label: "Meetings", href: "/student/meetings" },
   { label: "Search", href: "/student/search" },
 ];
 

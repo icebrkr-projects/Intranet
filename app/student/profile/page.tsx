@@ -378,7 +378,7 @@ export default function StudentProfilePage() {
       <section className="px-1 py-1 sm:px-2">
         <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
           <div className="flex flex-col gap-5 md:flex-row md:items-center">
-            <div className="relative h-28 w-28 overflow-hidden rounded-[26px] bg-[linear-gradient(180deg,#111f26_0%,#304956_100%)] shadow-[0_18px_35px_rgba(23,49,63,0.2)]">
+            <div className="relative h-28 w-28 overflow-hidden rounded-[26px] bg-[linear-gradient(180deg,#111f26_0%,#304956_100%)] shadow-[0_18px_35px_rgba(43,43,43,0.2)]">
               {profile.avatarUrl ? (
                 <Image
                   src={profile.avatarUrl}
@@ -404,7 +404,7 @@ export default function StudentProfilePage() {
               {isEditing ? (
                 <button
                   type="button"
-                  className="absolute bottom-4 right-3 flex h-7 w-7 items-center justify-center rounded-full bg-brand-500 text-xs text-white shadow-[0_8px_16px_rgba(217,102,0,0.24)] disabled:opacity-60"
+                  className="absolute bottom-4 right-3 flex h-7 w-7 items-center justify-center rounded-full bg-brand-500 text-xs text-white shadow-[0_8px_16px_rgba(125,125,125,0.24)] disabled:opacity-60"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingAvatar}
                   aria-label="Upload profile image"
@@ -476,7 +476,7 @@ export default function StudentProfilePage() {
                   GitHub Profile
                 </span>
                 <div className="flex items-center rounded-[18px] border border-app-border bg-app-surface-strong px-4 py-3">
-                  <span className="mr-2 text-sm text-[#9aafb9]">github.com/</span>
+                  <span className="mr-2 text-sm text-[#aaaaaa]">github.com/</span>
                   {isEditing ? (
                     <input
                       className="w-full bg-transparent text-sm text-app-text outline-none"
@@ -498,7 +498,7 @@ export default function StudentProfilePage() {
                   LinkedIn URL
                 </span>
                 <div className="flex items-center rounded-[18px] border border-app-border bg-app-surface-strong px-4 py-3">
-                  <span className="mr-2 text-sm text-[#9aafb9]">
+                  <span className="mr-2 text-sm text-[#aaaaaa]">
                     linkedin.com/in/
                   </span>
                   {isEditing ? (
@@ -522,7 +522,7 @@ export default function StudentProfilePage() {
                   Instagram Handle
                 </span>
                 <div className="flex items-center rounded-[18px] border border-app-border bg-app-surface-strong px-4 py-3">
-                  <span className="mr-2 text-sm text-[#9aafb9]">@</span>
+                  <span className="mr-2 text-sm text-[#aaaaaa]">@</span>
                   {isEditing ? (
                     <input
                       className="w-full bg-transparent text-sm text-app-text outline-none"
@@ -626,7 +626,7 @@ export default function StudentProfilePage() {
                       onClick={() => removeSkill(skill)}
                     >
                       {skill}
-                      <span className="text-[0.7rem] text-[#7b919c]">×</span>
+                      <span className="text-[0.7rem] text-[#8c8c8c]">×</span>
                     </button>
                   ) : (
                     <div key={skill} className="skill-tag">

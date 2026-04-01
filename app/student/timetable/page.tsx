@@ -134,7 +134,7 @@ export default function TimetablePage() {
 
   const getBadgeStyle = (type: string) => {
     const t = type?.toLowerCase() || "";
-    if (t.includes("lab") || t.includes("practical")) return "bg-amber-100 text-amber-700";
+    if (t.includes("lab") || t.includes("practical")) return "bg-neutral-100 text-neutral-800";
     return "bg-green-100 text-green-700";
   };
 
@@ -145,7 +145,7 @@ export default function TimetablePage() {
 
   const attendanceBadge = (pct: number) => {
     if (pct >= 90) return "text-green-600";
-    if (pct >= 75) return "text-amber-500";
+    if (pct >= 75) return "text-neutral-500";
     return "text-red-500";
   };
 
@@ -171,7 +171,7 @@ export default function TimetablePage() {
           </button>
           <button
             onClick={() => setWeekOffset(0)}
-            className="px-3 py-1.5 bg-amber-600 text-white rounded-lg text-sm shadow hover:bg-amber-700 transition"
+            className="px-3 py-1.5 bg-neutral-800 text-white rounded-lg text-sm shadow hover:bg-neutral-900 transition"
           >
             Today
           </button>
@@ -192,7 +192,7 @@ export default function TimetablePage() {
             onClick={() => setActiveDay(d)}
             className={`flex-shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition ${
               activeDay === d
-                ? "bg-amber-600 text-white shadow"
+                ? "bg-neutral-800 text-white shadow"
                 : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
             }`}
           >
@@ -224,7 +224,7 @@ export default function TimetablePage() {
 
               {/* Line + dot */}
               <div className="flex flex-col items-center">
-                <div className={`w-3 h-3 rounded-full mt-1 flex-shrink-0 ${isFree ? "bg-gray-200" : slot.isLab || slot.isLSlot ? "bg-amber-400" : "bg-amber-500"}`} />
+                <div className={`w-3 h-3 rounded-full mt-1 flex-shrink-0 ${isFree ? "bg-gray-200" : slot.isLab || slot.isLSlot ? "bg-neutral-400" : "bg-neutral-600"}`} />
                 {idx < daySchedule.length - 1 && (
                   <div className="w-0.5 flex-1 bg-gray-100 mt-1" />
                 )}
@@ -236,8 +236,8 @@ export default function TimetablePage() {
                   isFree
                     ? "bg-gray-50 border-gray-100 border-dashed"
                     : slot.isLab || slot.isLSlot
-                    ? "bg-white border-l-4 border-amber-400 border-t-0 border-r-0 border-b-0 shadow-sm"
-                    : "bg-white border-l-4 border-amber-500 border-t-0 border-r-0 border-b-0 shadow-sm"
+                    ? "bg-white border-l-4 border-neutral-400 border-t-0 border-r-0 border-b-0 shadow-sm"
+                    : "bg-white border-l-4 border-neutral-600 border-t-0 border-r-0 border-b-0 shadow-sm"
                 }`}
               >
                 {isFree ? (
@@ -303,7 +303,7 @@ export default function TimetablePage() {
           {
             label: "Day Classes",
             value: daySchedule.filter((s) => s.course).length,
-            color: "text-amber-600",
+            color: "text-neutral-600",
           },
           {
             label: "Free Slots",
@@ -321,7 +321,7 @@ export default function TimetablePage() {
           {
             label: "Total Credits",
             value: timetable?.total_credits,
-            color: "text-amber-600",
+            color: "text-neutral-600",
           },
         ].map((s) => (
           <div key={s.label} className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
@@ -352,7 +352,7 @@ export default function TimetablePage() {
                 <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all ${
-                      pct >= 90 ? "bg-green-400" : pct >= 75 ? "bg-amber-400" : "bg-red-400"
+                      pct >= 90 ? "bg-green-400" : pct >= 75 ? "bg-neutral-400" : "bg-red-400"
                     }`}
                     style={{ width: `${pct}%` }}
                   />

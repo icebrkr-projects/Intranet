@@ -99,13 +99,13 @@ function initials(name: string) {
 }
 
 const GRAD = [
-  "linear-gradient(135deg,#D96600 0%,#FFB453 100%)",
-  "linear-gradient(135deg,#27BD66 0%,#8CD8A6 100%)",
-  "linear-gradient(135deg,#136035 0%,#5ECA86 100%)",
-  "linear-gradient(135deg,#AF5200 0%,#FF9A00 100%)",
-  "linear-gradient(135deg,#8B4200 0%,#D96600 100%)",
-  "linear-gradient(135deg,#1a6b45 0%,#2d9e6b 100%)",
-  "linear-gradient(135deg,#0e4d6e 0%,#2980b9 100%)",
+  "linear-gradient(135deg,#7d7d7d 0%,#bfbfbf 100%)",
+  "linear-gradient(135deg,#868686 0%,#bcbcbc 100%)",
+  "linear-gradient(135deg,#444444 0%,#a2a2a2 100%)",
+  "linear-gradient(135deg,#646464 0%,#a7a7a7 100%)",
+  "linear-gradient(135deg,#505050 0%,#7d7d7d 100%)",
+  "linear-gradient(135deg,#4e4e4e 0%,#767676 100%)",
+  "linear-gradient(135deg,#3e3e3e 0%,#6c6c6c 100%)",
 ];
 function avatarGrad(name: string) {
   let h = 0;
@@ -114,18 +114,18 @@ function avatarGrad(name: string) {
 }
 
 const DEPT_STYLE: Record<string, { bg: string; text: string; dot: string }> = {
-  "Computer Science":       { bg: "rgba(217,102,0,0.10)",  text: "#AF5200", dot: "#D96600" },
-  "Information Technology": { bg: "rgba(39,189,102,0.10)", text: "#1D7942", dot: "#27BD66" },
-  "Data Science":           { bg: "rgba(255,180,83,0.12)", text: "#D96600", dot: "#FFB453" },
-  "Cyber Security":         { bg: "rgba(208,0,38,0.10)",   text: "#A8001E", dot: "#D00026" },
-  "Software Engineering":   { bg: "rgba(217,102,0,0.08)",  text: "#D96600", dot: "#FF9A00" },
-  "Electronics":            { bg: "rgba(255,180,83,0.12)", text: "#D96600", dot: "#FFB453" },
+  "Computer Science":       { bg: "rgba(125,125,125,0.10)",  text: "#646464", dot: "#7d7d7d" },
+  "Information Technology": { bg: "rgba(134,134,134,0.10)", text: "#575757", dot: "#868686" },
+  "Data Science":           { bg: "rgba(191,191,191,0.12)", text: "#7d7d7d", dot: "#bfbfbf" },
+  "Cyber Security":         { bg: "rgba(67,67,67,0.10)",   text: "#363636", dot: "#434343" },
+  "Software Engineering":   { bg: "rgba(125,125,125,0.08)",  text: "#7d7d7d", dot: "#a7a7a7" },
+  "Electronics":            { bg: "rgba(191,191,191,0.12)", text: "#7d7d7d", dot: "#bfbfbf" },
 };
 function deptStyle(dept: string) {
   for (const k of Object.keys(DEPT_STYLE)) {
     if (dept?.toLowerCase().includes(k.toLowerCase().split(" ")[0])) return DEPT_STYLE[k];
   }
-  return { bg: "rgba(217,102,0,0.08)", text: "#D96600", dot: "#FFB453" };
+  return { bg: "rgba(125,125,125,0.08)", text: "#7d7d7d", dot: "#bfbfbf" };
 }
 
 const s2 = (v: any): string =>
@@ -162,8 +162,8 @@ const CSS = `
     100%{background-position:400px 0}
   }
   @keyframes ibPulse {
-    0%,100%{box-shadow:0 0 0 0 rgba(39,189,102,0.4)}
-    50%{box-shadow:0 0 0 5px rgba(39,189,102,0)}
+    0%,100%{box-shadow:0 0 0 0 rgba(134,134,134,0.4)}
+    50%{box-shadow:0 0 0 5px rgba(134,134,134,0)}
   }
 
   /* ── Stats: always 3 columns on tablet+, 2+1 on tiny phones ── */
@@ -216,15 +216,15 @@ const CSS = `
     flex-shrink: 0;
     background: #fff;
     border-radius: 16px;
-    border: 1px solid #e4edf1;
-    box-shadow: 0 6px 20px rgba(21,67,91,.07);
+    border: 1px solid #ebebeb;
+    box-shadow: 0 6px 20px rgba(56,56,56,.07);
     position: sticky;
     top: 16px;
     padding: 14px;
     animation: ibFadeUp .35s .1s both ease;
   }
   .ib-sb-section-title {
-    font-size:7.5px; font-weight:700; color:#94aab5;
+    font-size:7.5px; font-weight:700; color:#a5a5a5;
     text-transform:uppercase; letter-spacing:.15em; margin-bottom:5px;
   }
   .ib-radio {
@@ -242,8 +242,8 @@ const CSS = `
   .ib-mf {
     display: none;
     background:#fff; border-radius:12px;
-    border:1px solid #e4edf1;
-    box-shadow:0 4px 12px rgba(21,67,91,.06);
+    border:1px solid #ebebeb;
+    box-shadow:0 4px 12px rgba(56,56,56,.06);
     overflow:hidden;
     width: 100%;
   }
@@ -251,18 +251,18 @@ const CSS = `
     display:flex; align-items:center; justify-content:space-between;
     padding:11px 13px; cursor:pointer; user-select:none;
   }
-  .ib-mf-body { padding:0 13px 13px; border-top:1px solid #f0f5f7; }
+  .ib-mf-body { padding:0 13px 13px; border-top:1px solid #f4f4f4; }
   .ib-chips { display:flex; gap:5px; flex-wrap:wrap; padding-top:10px; }
   .ib-chip {
     padding:4px 10px; border-radius:999px; font-size:11px;
     font-weight:600; cursor:pointer;
-    border:1.5px solid #e4edf1; background:#fff; color:#2d4a55;
+    border:1.5px solid #ebebeb; background:#fff; color:#434343;
     transition:all .12s; font-family:inherit;
   }
-  .ib-chip-av  { background:rgba(217,102,0,.1);  border-color:#D9660044; color:#D96600; }
-  .ib-chip-ok  { background:rgba(39,189,102,.1); border-color:#27BD6644; color:#1D7942; }
-  .ib-chip-no  { background:rgba(208,0,38,.07);  border-color:#D0002644; color:#A8001E; }
-  .ib-chip-dom { background:rgba(217,102,0,.1);  border-color:#D9660044; color:#D96600; }
+  .ib-chip-av  { background:rgba(125,125,125,.1);  border-color:#D9660044; color:#7d7d7d; }
+  .ib-chip-ok  { background:rgba(134,134,134,.1); border-color:#27BD6644; color:#575757; }
+  .ib-chip-no  { background:rgba(67,67,67,.07);  border-color:#D0002644; color:#363636; }
+  .ib-chip-dom { background:rgba(125,125,125,.1);  border-color:#D9660044; color:#7d7d7d; }
 
   /* ── Table panel ── */
   .ib-panel {
@@ -270,8 +270,8 @@ const CSS = `
     min-width: 0;
     background: #fff;
     border-radius: 16px;
-    border: 1px solid #e4edf1;
-    box-shadow: 0 6px 20px rgba(21,67,91,.07);
+    border: 1px solid #ebebeb;
+    box-shadow: 0 6px 20px rgba(56,56,56,.07);
     display: flex;
     flex-direction: column;
     animation: ibFadeUp .35s .15s both ease;
@@ -279,7 +279,7 @@ const CSS = `
   }
   .ib-toolbar {
     padding: 12px 16px;
-    border-bottom: 1px solid #f0f5f7;
+    border-bottom: 1px solid #f4f4f4;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -306,12 +306,12 @@ const CSS = `
   }
 
   .ib-row { transition:background .1s; cursor:pointer; }
-  .ib-row:hover { background:rgba(217,102,0,.04) !important; }
+  .ib-row:hover { background:rgba(125,125,125,.04) !important; }
   .ib-row:hover .ib-accent { opacity:1; transform:scaleY(1); }
   .ib-accent {
     position:absolute; left:0; top:10%; height:80%;
     width:3px; border-radius:0 3px 3px 0;
-    background:linear-gradient(180deg,#D96600,#FFB453);
+    background:linear-gradient(180deg,#7d7d7d,#bfbfbf);
     opacity:0; transform:scaleY(.4);
     transition:opacity .1s, transform .1s;
   }
@@ -320,53 +320,53 @@ const CSS = `
 
   .ib-skeleton {
     height:11px; border-radius:5px;
-    background:linear-gradient(90deg,#e8edf0 25%,#f3f7f9 50%,#e8edf0 75%);
+    background:linear-gradient(90deg,#ececec 25%,#f6f6f6 50%,#ececec 75%);
     background-size:400px 100%;
     animation:ibShimmer 1.4s infinite linear;
   }
 
   .ib-search {
     padding:6px 11px 6px 30px;
-    border:1px solid #e4edf1; border-radius:999px;
+    border:1px solid #ebebeb; border-radius:999px;
     font-size:11px; font-family:inherit;
-    color:#3D2200; background:#f7fafb; outline:none;
+    color:#262626; background:#f9f9f9; outline:none;
     transition:border .12s, box-shadow .12s; width:100%;
   }
-  .ib-search:focus { border-color:#D96600; box-shadow:0 0 0 3px rgba(217,102,0,.1); }
+  .ib-search:focus { border-color:#7d7d7d; box-shadow:0 0 0 3px rgba(125,125,125,.1); }
 
   .ib-expbtn {
     width:100%; padding:7px 0; border-radius:9px; border:none;
-    background:linear-gradient(135deg,#D96600,#FF9A00);
+    background:linear-gradient(135deg,#7d7d7d,#a7a7a7);
     color:#fff; font-size:11px; font-weight:700; cursor:pointer;
     display:flex; align-items:center; justify-content:center; gap:5px;
-    box-shadow:0 4px 12px rgba(217,102,0,.28);
+    box-shadow:0 4px 12px rgba(125,125,125,.28);
     font-family:inherit; transition:all .15s;
   }
   .ib-expbtn:active { transform:scale(.97); }
 
   .ib-pgbar {
-    padding:9px 16px; border-top:1px solid #f0f5f7;
+    padding:9px 16px; border-top:1px solid #f4f4f4;
     display:flex; align-items:center; justify-content:space-between;
     flex-wrap:wrap; gap:5px; flex-shrink:0;
   }
   .ib-pgbtn {
     width:27px; height:27px; border-radius:6px;
-    border:1px solid #e4edf1; background:#fff;
+    border:1px solid #ebebeb; background:#fff;
     display:flex; align-items:center; justify-content:center;
-    cursor:pointer; color:#3D2200; transition:all .12s;
+    cursor:pointer; color:#262626; transition:all .12s;
     font-size:11px; font-family:inherit;
   }
   .ib-pgbtn.on {
-    background:linear-gradient(135deg,#D96600,#FF9A00);
+    background:linear-gradient(135deg,#7d7d7d,#a7a7a7);
     border:none; color:#fff; font-weight:700;
-    box-shadow:0 3px 8px rgba(217,102,0,.28);
+    box-shadow:0 3px 8px rgba(125,125,125,.28);
   }
   .ib-pgbtn:disabled { opacity:.3; cursor:not-allowed; }
 
   /* ── Modal ── */
   .ib-bd {
     position:fixed; inset:0; z-index:1000;
-    background:rgba(15,40,52,.6); backdrop-filter:blur(8px);
+    background:rgba(34,34,34,.6); backdrop-filter:blur(8px);
     display:flex; align-items:center; justify-content:flex-end;
     padding:16px;
     animation:ibBackdropIn .18s ease forwards;
@@ -374,7 +374,7 @@ const CSS = `
   .ib-mc {
     width:460px; max-height:92vh; overflow-y:auto;
     background:#fff; border-radius:20px;
-    box-shadow:0 32px 80px rgba(15,40,52,.24);
+    box-shadow:0 32px 80px rgba(34,34,34,.24);
     font-family:inherit;
     animation:ibModalIn .26s cubic-bezier(.34,1.4,.64,1) forwards;
   }
@@ -386,7 +386,7 @@ const CSS = `
     display:flex; align-items:center; justify-content:center;
     cursor:pointer; transition:transform .18s, background .18s;
   }
-  .ib-xbtn:hover { transform:rotate(90deg) scale(1.1); background:rgba(208,0,38,.18) !important; }
+  .ib-xbtn:hover { transform:rotate(90deg) scale(1.1); background:rgba(67,67,67,.18) !important; }
   
 
   /* ─── RESPONSIVE ─── */
@@ -465,7 +465,7 @@ function ProfileModal({ student, onClose }: { student: StudentRow; onClose: () =
     <div className="ib-bd" onClick={onClose}>
       <div className="ib-mc" onClick={(e) => e.stopPropagation()}>
         <div style={{
-          background: "linear-gradient(135deg,#8B4200 0%,#D96600 100%)",
+          background: "linear-gradient(135deg,#505050 0%,#7d7d7d 100%)",
           padding: "20px 20px 16px", borderRadius: "20px 20px 0 0", position: "relative",
         }}>
           <button onClick={onClose} className="ib-xbtn">×</button>
@@ -483,13 +483,13 @@ function ProfileModal({ student, onClose }: { student: StudentRow; onClose: () =
               <span style={{
                 display: "inline-flex", alignItems: "center", gap: 4, marginTop: 5,
                 padding: "2px 8px", borderRadius: 999,
-                background: student.avail === "available" ? "rgba(39,189,102,.22)" : "rgba(255,255,255,.1)",
-                color: student.avail === "available" ? "#8CD8A6" : "rgba(255,255,255,.55)",
+                background: student.avail === "available" ? "rgba(134,134,134,.22)" : "rgba(255,255,255,.1)",
+                color: student.avail === "available" ? "#bcbcbc" : "rgba(255,255,255,.55)",
                 fontSize: 10, fontWeight: 600,
               }}>
                 <span className={student.avail === "available" ? "ib-pulse" : ""} style={{
                   width: 5, height: 5, borderRadius: "50%",
-                  background: student.avail === "available" ? "#27BD66" : "#6B7280",
+                  background: student.avail === "available" ? "#868686" : "#727272",
                 }} />
                 {student.avail === "available" ? "Available Now" : "In Class"}
               </span>
@@ -499,32 +499,32 @@ function ProfileModal({ student, onClose }: { student: StudentRow; onClose: () =
         <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7 }}>
             {fields.map(({ label, value }) => (
-              <div key={label} style={{ background: "#f7fafb", borderRadius: 9, padding: "8px 11px", border: "1px solid #e4edf1" }}>
-                <p style={{ margin: 0, fontSize: 7.5, fontWeight: 700, color: "#94aab5", textTransform: "uppercase", letterSpacing: ".13em" }}>{label}</p>
-                <p style={{ margin: "2px 0 0", fontSize: 12, fontWeight: 600, color: "#3D2200", wordBreak: "break-word" }}>{value}</p>
+              <div key={label} style={{ background: "#f9f9f9", borderRadius: 9, padding: "8px 11px", border: "1px solid #ebebeb" }}>
+                <p style={{ margin: 0, fontSize: 7.5, fontWeight: 700, color: "#a5a5a5", textTransform: "uppercase", letterSpacing: ".13em" }}>{label}</p>
+                <p style={{ margin: "2px 0 0", fontSize: 12, fontWeight: 600, color: "#262626", wordBreak: "break-word" }}>{value}</p>
               </div>
             ))}
           </div>
           {faName !== "—" && (
-            <div style={{ background: "rgba(217,102,0,.05)", borderRadius: 11, padding: "11px 13px", border: "1px solid rgba(217,102,0,.12)" }}>
-              <p style={{ margin: "0 0 7px", fontSize: 7.5, fontWeight: 700, color: "#D96600", textTransform: "uppercase", letterSpacing: ".13em" }}>Faculty Advisor</p>
+            <div style={{ background: "rgba(125,125,125,.05)", borderRadius: 11, padding: "11px 13px", border: "1px solid rgba(125,125,125,.12)" }}>
+              <p style={{ margin: "0 0 7px", fontSize: 7.5, fontWeight: 700, color: "#7d7d7d", textTransform: "uppercase", letterSpacing: ".13em" }}>Faculty Advisor</p>
               <div style={{ display: "flex", alignItems: "flex-start", gap: 9 }}>
-                <div style={{ width: 32, height: 32, borderRadius: "50%", background: "linear-gradient(135deg,#D96600,#FFB453)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <div style={{ width: 32, height: 32, borderRadius: "50%", background: "linear-gradient(135deg,#7d7d7d,#bfbfbf)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 7a3 3 0 100-6 3 3 0 000 6zm-5 8a5 5 0 0110 0H3z" fill="white" fillOpacity=".9" /></svg>
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: "#3D2200" }}>{faName}</p>
-                  {faEmail !== "—" && <p style={{ margin: "2px 0 0", fontSize: 10, color: "#D96600", wordBreak: "break-all" }}>{faEmail}</p>}
-                  {faPhone !== "—" && <p style={{ margin: "2px 0 0", fontSize: 10, color: "#D96600" }}>{faPhone}</p>}
+                  <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: "#262626" }}>{faName}</p>
+                  {faEmail !== "—" && <p style={{ margin: "2px 0 0", fontSize: 10, color: "#7d7d7d", wordBreak: "break-all" }}>{faEmail}</p>}
+                  {faPhone !== "—" && <p style={{ margin: "2px 0 0", fontSize: 10, color: "#7d7d7d" }}>{faPhone}</p>}
                 </div>
               </div>
             </div>
           )}
           {student.availReason && (
-            <div style={{ background: "rgba(208,0,38,.04)", border: "1px solid rgba(208,0,38,.12)", borderRadius: 9, padding: "9px 11px" }}>
-              <p style={{ margin: 0, fontSize: 7.5, fontWeight: 700, color: "#A8001E", textTransform: "uppercase", letterSpacing: ".13em" }}>Unavailability Reason</p>
-              <p style={{ margin: "3px 0 0", fontSize: 12, color: "#3D2200" }}>{student.availReason}</p>
-              {student.availEnd && <p style={{ margin: "2px 0 0", fontSize: 10, color: "#94aab5" }}>Until: {student.availEnd}</p>}
+            <div style={{ background: "rgba(67,67,67,.04)", border: "1px solid rgba(67,67,67,.12)", borderRadius: 9, padding: "9px 11px" }}>
+              <p style={{ margin: 0, fontSize: 7.5, fontWeight: 700, color: "#363636", textTransform: "uppercase", letterSpacing: ".13em" }}>Unavailability Reason</p>
+              <p style={{ margin: "3px 0 0", fontSize: 12, color: "#262626" }}>{student.availReason}</p>
+              {student.availEnd && <p style={{ margin: "2px 0 0", fontSize: 10, color: "#a5a5a5" }}>Until: {student.availEnd}</p>}
             </div>
           )}
         </div>
@@ -633,10 +633,10 @@ export default function AdminStudentsPage() {
     return (
       <>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-          <p style={{ fontSize: 9, fontWeight: 800, color: "#3D2200", textTransform: "uppercase", letterSpacing: ".16em" }}>Filters</p>
+          <p style={{ fontSize: 9, fontWeight: 800, color: "#262626", textTransform: "uppercase", letterSpacing: ".16em" }}>Filters</p>
           {filterActive && (
             <button onClick={() => { setAvFilter("all"); setDomainFilter("all"); setPage(1); }}
-              style={{ border: "none", background: "none", fontSize: 10, color: "#D00026", fontWeight: 700, cursor: "pointer" }}>
+              style={{ border: "none", background: "none", fontSize: 10, color: "#434343", fontWeight: 700, cursor: "pointer" }}>
               Clear all
             </button>
           )}
@@ -649,41 +649,41 @@ export default function AdminStudentsPage() {
             { val: "HR",        label: "HR" },
             { val: "Marketing", label: "Marketing" },
           ] as { val: DomainFilter; label: string }[]).map(({ val, label }) => {
-            const cs: Record<string, string> = { all: "#D96600", Technical: "#D96600", HR: "#27BD66", Marketing: "#8b5cf6" };
+            const cs: Record<string, string> = { all: "#7d7d7d", Technical: "#7d7d7d", HR: "#868686", Marketing: "#7c7c7c" };
             const c = cs[val]; const a = domainFilter === val;
             return (
               <label key={val} className="ib-radio" onClick={() => { setDomainFilter(val); setPage(1); }}
                 style={{ background: a ? `${c}12` : "transparent", border: a ? `1px solid ${c}30` : "1px solid transparent" }}>
-                <span className="ib-dot" style={{ border: a ? `4px solid ${c}` : "1.5px solid #c8d8de" }} />
-                <span style={{ fontSize: 11, fontWeight: a ? 700 : 500, color: a ? c : "#2d4a55" }}>{label}</span>
+                <span className="ib-dot" style={{ border: a ? `4px solid ${c}` : "1.5px solid #d4d4d4" }} />
+                <span style={{ fontSize: 11, fontWeight: a ? 700 : 500, color: a ? c : "#434343" }}>{label}</span>
               </label>
             );
           })}
         </div>
-        <div style={{ height: 1, background: "#e4edf1", margin: "0 0 12px" }} />
+        <div style={{ height: 1, background: "#ebebeb", margin: "0 0 12px" }} />
         <p className="ib-sb-section-title">Availability</p>
         <div style={{ display: "flex", flexDirection: "column", gap: 2, marginBottom: 14 }}>
           {([
-            { val: "all",           label: "All Students", color: "#D96600" },
-            { val: "available",     label: "Available",    color: "#27BD66" },
-            { val: "not_available", label: "In Class",     color: "#D00026" },
+            { val: "all",           label: "All Students", color: "#7d7d7d" },
+            { val: "available",     label: "Available",    color: "#868686" },
+            { val: "not_available", label: "In Class",     color: "#434343" },
           ] as { val: "all" | "available" | "not_available"; label: string; color: string }[]).map(({ val, label, color }) => {
             const a = avFilter === val;
             return (
               <label key={val} className="ib-radio" onClick={() => { setAvFilter(val); setPage(1); }}
                 style={{ background: a ? `${color}12` : "transparent", border: a ? `1px solid ${color}30` : "1px solid transparent" }}>
-                <span className="ib-dot" style={{ border: a ? `4px solid ${color}` : "1.5px solid #c8d8de" }} />
-                <span style={{ fontSize: 11, fontWeight: a ? 700 : 500, color: a ? color : "#2d4a55" }}>{label}</span>
+                <span className="ib-dot" style={{ border: a ? `4px solid ${color}` : "1.5px solid #d4d4d4" }} />
+                <span style={{ fontSize: 11, fontWeight: a ? 700 : 500, color: a ? color : "#434343" }}>{label}</span>
               </label>
             );
           })}
         </div>
-        <div style={{ height: 1, background: "#e4edf1", margin: "0 0 12px" }} />
-        <div style={{ background: "#f7fafb", borderRadius: 11, padding: 10, border: "1px solid #e4edf1" }}>
-          <p style={{ fontSize: 8, fontWeight: 800, color: "#3D2200", textTransform: "uppercase", letterSpacing: ".13em", marginBottom: 2 }}>Export</p>
-          <p style={{ fontSize: 10, color: "#94aab5", lineHeight: 1.5, marginBottom: 7 }}>Download filtered records as CSV.</p>
+        <div style={{ height: 1, background: "#ebebeb", margin: "0 0 12px" }} />
+        <div style={{ background: "#f9f9f9", borderRadius: 11, padding: 10, border: "1px solid #ebebeb" }}>
+          <p style={{ fontSize: 8, fontWeight: 800, color: "#262626", textTransform: "uppercase", letterSpacing: ".13em", marginBottom: 2 }}>Export</p>
+          <p style={{ fontSize: 10, color: "#a5a5a5", lineHeight: 1.5, marginBottom: 7 }}>Download filtered records as CSV.</p>
           <button onClick={handleExport} className="ib-expbtn"
-            style={{ background: exportPulse ? "linear-gradient(135deg,#8B4200,#AF5200)" : "linear-gradient(135deg,#D96600,#FF9A00)" }}>
+            style={{ background: exportPulse ? "linear-gradient(135deg,#505050,#646464)" : "linear-gradient(135deg,#7d7d7d,#a7a7a7)" }}>
             <svg width="11" height="11" viewBox="0 0 13 13" fill="none">
               <path d="M6.5 1v7M4 5.5l2.5 2.5 2.5-2.5M2 10v1.5a1 1 0 001 1h7a1 1 0 001-1V10" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -704,17 +704,17 @@ export default function AdminStudentsPage() {
           {[
             {
               label: "Total Students", value: loading ? "…" : students.length, sub: "Registered",
-              bg: "linear-gradient(135deg,#AF5200,#FF9A00)", sh: "#D96600", d: "0s",
+              bg: "linear-gradient(135deg,#646464,#a7a7a7)", sh: "#7d7d7d", d: "0s",
               icon: <svg width="17" height="17" viewBox="0 0 22 22" fill="none"><path d="M11 10a4 4 0 100-8 4 4 0 000 8zm-7 10a7 7 0 0114 0H4z" fill="rgba(255,255,255,0.9)" /></svg>,
             },
             {
               label: "Available", value: loading ? "…" : availCount, sub: "Free right now",
-              bg: "linear-gradient(135deg,#1a6b45,#2d9e6b)", sh: "#1a6b45", d: "0.06s",
+              bg: "linear-gradient(135deg,#4e4e4e,#767676)", sh: "#4e4e4e", d: "0.06s",
               icon: <svg width="17" height="17" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="9" stroke="rgba(255,255,255,0.9)" strokeWidth="1.5" /><path d="M7 11l3 3 5-5" stroke="rgba(255,255,255,0.9)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>,
             },
             {
               label: "Slots Free", value: loading ? "…" : availCount, sub: "No class now",
-              bg: "linear-gradient(135deg,#8B4200,#D96600)", sh: "#8B4200", d: "0.12s",
+              bg: "linear-gradient(135deg,#505050,#7d7d7d)", sh: "#505050", d: "0.12s",
               icon: <svg width="17" height="17" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="9" stroke="rgba(255,255,255,0.9)" strokeWidth="1.5" /><path d="M11 7v4l2.5 2.5" stroke="rgba(255,255,255,0.9)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>,
             },
           ].map((st) => (
@@ -735,22 +735,22 @@ export default function AdminStudentsPage() {
           <div className="ib-mf-head" onClick={() => setMfOpen((o) => !o)}>
             <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
               <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                <path d="M2 4h12M4 8h8M6 12h4" stroke="#D96600" strokeWidth="1.5" strokeLinecap="round" />
+                <path d="M2 4h12M4 8h8M6 12h4" stroke="#7d7d7d" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
-              <span style={{ fontSize: 12, fontWeight: 700, color: "#3D2200" }}>
-                Filters{filterActive && <span style={{ marginLeft: 5, fontSize: 10, color: "#D96600" }}> · Active</span>}
+              <span style={{ fontSize: 12, fontWeight: 700, color: "#262626" }}>
+                Filters{filterActive && <span style={{ marginLeft: 5, fontSize: 10, color: "#7d7d7d" }}> · Active</span>}
               </span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
               {filterActive && (
                 <button onClick={(e) => { e.stopPropagation(); setAvFilter("all"); setDomainFilter("all"); setPage(1); }}
-                  style={{ border: "none", background: "none", fontSize: 10, color: "#D00026", fontWeight: 700, cursor: "pointer" }}>
+                  style={{ border: "none", background: "none", fontSize: 10, color: "#434343", fontWeight: 700, cursor: "pointer" }}>
                   Clear
                 </button>
               )}
               <svg width="13" height="13" viewBox="0 0 14 14" fill="none"
                 style={{ transform: mfOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }}>
-                <path d="M2 4l5 5 5-5" stroke="#94aab5" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M2 4l5 5 5-5" stroke="#a5a5a5" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
           </div>
@@ -802,15 +802,15 @@ export default function AdminStudentsPage() {
             {/* Toolbar */}
             <div className="ib-toolbar">
               <div>
-                <h2 style={{ fontSize: 13, fontWeight: 800, color: "#3D2200", letterSpacing: "-0.02em" }}>Student Directory</h2>
-                <p style={{ fontSize: 9, color: "#94aab5", marginTop: 1 }}>
+                <h2 style={{ fontSize: 13, fontWeight: 800, color: "#262626", letterSpacing: "-0.02em" }}>Student Directory</h2>
+                <p style={{ fontSize: 9, color: "#a5a5a5", marginTop: 1 }}>
                   {loading ? "Loading…" : filtered.length === 0 ? "No results"
                     : `Showing ${Math.min((page - 1) * PER_PAGE + 1, filtered.length)}–${Math.min(page * PER_PAGE, filtered.length)} of ${filtered.length}`}
                 </p>
               </div>
               <div style={{ position: "relative", flex: "0 1 200px", minWidth: 120 }}>
                 <svg width="11" height="11" viewBox="0 0 14 14" fill="none"
-                  style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", color: "#94aab5", pointerEvents: "none" }}>
+                  style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", color: "#a5a5a5", pointerEvents: "none" }}>
                   <circle cx="6" cy="6" r="4" stroke="currentColor" strokeWidth="1.4" />
                   <path d="M9 9l3 3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
                 </svg>
@@ -821,7 +821,7 @@ export default function AdminStudentsPage() {
             </div>
 
             {error && (
-              <div style={{ padding: 18, textAlign: "center", color: "#D00026", fontSize: 12 }}>⚠ {error}</div>
+              <div style={{ padding: 18, textAlign: "center", color: "#434343", fontSize: 12 }}>⚠ {error}</div>
             )}
 
             {/* Scrollable table */}
@@ -846,14 +846,14 @@ export default function AdminStudentsPage() {
 >
               <table>
                 <thead>
-                  <tr style={{ background: "#f7fafb" }}>
+                  <tr style={{ background: "#f9f9f9" }}>
                     <th style={{ width: 4, padding: 0 }} />
                     {["Student", "Reg No", "Department", "Program / Sem", "Status"].map((col) => (
                       <th key={col} style={{
                         padding: "8px 13px", textAlign: "left",
                         fontSize: 8, fontWeight: 800,
-                        color: "#94aab5", textTransform: "uppercase", letterSpacing: ".14em",
-                        borderBottom: "1px solid #f0f5f7", whiteSpace: "nowrap",
+                        color: "#a5a5a5", textTransform: "uppercase", letterSpacing: ".14em",
+                        borderBottom: "1px solid #f4f4f4", whiteSpace: "nowrap",
                       }}>{col}</th>
                     ))}
                   </tr>
@@ -866,10 +866,10 @@ export default function AdminStudentsPage() {
                         <tr><td colSpan={6} style={{ padding: 36, textAlign: "center" }}>
                           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
                             <svg width="30" height="30" viewBox="0 0 40 40" fill="none">
-                              <circle cx="20" cy="20" r="17" stroke="#e4edf1" strokeWidth="2" />
-                              <path d="M14 20h12M20 14v12" stroke="#c8d8de" strokeWidth="2" strokeLinecap="round" />
+                              <circle cx="20" cy="20" r="17" stroke="#ebebeb" strokeWidth="2" />
+                              <path d="M14 20h12M20 14v12" stroke="#d4d4d4" strokeWidth="2" strokeLinecap="round" />
                             </svg>
-                            <p style={{ margin: 0, fontSize: 12, color: "#94aab5" }}>No students match your filters</p>
+                            <p style={{ margin: 0, fontSize: 12, color: "#a5a5a5" }}>No students match your filters</p>
                           </div>
                         </td></tr>
                       )
@@ -884,7 +884,7 @@ export default function AdminStudentsPage() {
                         return (
                           <tr key={s.id} className="ib-row" onClick={() => setSelected(s)}
                             style={{
-                              borderBottom: isLast ? "none" : "1px solid #f0f5f7",
+                              borderBottom: isLast ? "none" : "1px solid #f4f4f4",
                               position: "relative",
                               animation: `ibRowIn .22s ${idx * .03}s both ease`,
                             }}>
@@ -901,12 +901,12 @@ export default function AdminStudentsPage() {
                                   color: "#fff", fontSize: 10, fontWeight: 700,
                                   boxShadow: "0 2px 6px rgba(0,0,0,.12)",
                                 }}>{initials(name)}</div>
-                                <span style={{ fontSize: 12, fontWeight: 700, color: "#3D2200" }}>{name}</span>
+                                <span style={{ fontSize: 12, fontWeight: 700, color: "#262626" }}>{name}</span>
                               </div>
                             </td>
                             {/* Reg No */}
                             <td style={{ padding: "10px 13px", whiteSpace: "nowrap" }}>
-                              <span style={{ fontSize: 11, color: "#6e8d9a", fontWeight: 500 }}>{reg}</span>
+                              <span style={{ fontSize: 11, color: "#858585", fontWeight: 500 }}>{reg}</span>
                             </td>
                             {/* Dept */}
                             <td style={{ padding: "10px 13px", whiteSpace: "nowrap" }}>
@@ -921,8 +921,8 @@ export default function AdminStudentsPage() {
                             </td>
                             {/* Program / Sem */}
                             <td style={{ padding: "10px 13px", whiteSpace: "nowrap" }}>
-                              <span style={{ fontSize: 11, color: "#2d4a55" }}>{prog}</span>
-                              {sem !== "—" && <span style={{ marginLeft: 4, fontSize: 10, color: "#94aab5" }}>· Sem {sem}</span>}
+                              <span style={{ fontSize: 11, color: "#434343" }}>{prog}</span>
+                              {sem !== "—" && <span style={{ marginLeft: 4, fontSize: 10, color: "#a5a5a5" }}>· Sem {sem}</span>}
                             </td>
                             {/* Status */}
                             <td style={{ padding: "10px 13px", whiteSpace: "nowrap" }}>
@@ -930,20 +930,20 @@ export default function AdminStudentsPage() {
                                 <span style={{
                                   display: "inline-flex", alignItems: "center", gap: 4,
                                   padding: "2px 8px", borderRadius: 999,
-                                  background: "rgba(39,189,102,.09)", border: "1px solid rgba(39,189,102,.22)",
-                                  color: "#1D7942", fontSize: 10, fontWeight: 700,
+                                  background: "rgba(134,134,134,.09)", border: "1px solid rgba(134,134,134,.22)",
+                                  color: "#575757", fontSize: 10, fontWeight: 700,
                                 }}>
-                                  <span className="ib-pulse" style={{ width: 5, height: 5, background: "#27BD66" }} />
+                                  <span className="ib-pulse" style={{ width: 5, height: 5, background: "#868686" }} />
                                   Available
                                 </span>
                               ) : (
                                 <span style={{
                                   display: "inline-flex", alignItems: "center", gap: 4,
                                   padding: "2px 8px", borderRadius: 999,
-                                  background: "rgba(208,0,38,.06)", border: "1px solid rgba(208,0,38,.18)",
-                                  color: "#A8001E", fontSize: 10, fontWeight: 700,
+                                  background: "rgba(67,67,67,.06)", border: "1px solid rgba(67,67,67,.18)",
+                                  color: "#363636", fontSize: 10, fontWeight: 700,
                                 }}>
-                                  <span style={{ width: 5, height: 5, background: "#D00026", borderRadius: "50%" }} />
+                                  <span style={{ width: 5, height: 5, background: "#434343", borderRadius: "50%" }} />
                                   In Class
                                 </span>
                               )}
@@ -959,7 +959,7 @@ export default function AdminStudentsPage() {
             {/* Pagination */}
             {!loading && totalPages > 1 && (
               <div className="ib-pgbar">
-                <span style={{ fontSize: 10, color: "#94aab5" }}>
+                <span style={{ fontSize: 10, color: "#a5a5a5" }}>
                   Page {page} of {totalPages}
                 </span>
                 <div style={{ display: "flex", gap: 3, flexWrap: "wrap" }}>

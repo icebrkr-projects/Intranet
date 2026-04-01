@@ -112,11 +112,11 @@ export default function AvailabilityPage() {
               onClick={() => setStatus("available")}
               className={`flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 text-sm font-medium transition-all ${
                 status === "available"
-                  ? "border-amber-700 text-amber-700 bg-white shadow-sm"
+                  ? "border-neutral-900 text-neutral-900 bg-white shadow-sm"
                   : "border-gray-200 text-gray-500 bg-white"
               }`}
             >
-              <span className={`w-2 h-2 rounded-full ${status === "available" ? "bg-amber-500" : "bg-gray-300"}`} />
+              <span className={`w-2 h-2 rounded-full ${status === "available" ? "bg-neutral-800" : "bg-gray-300"}`} />
               Available
             </button>
 
@@ -144,7 +144,7 @@ export default function AvailabilityPage() {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full p-2.5 border border-gray-200 rounded-xl text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 border border-gray-200 rounded-xl text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-neutral-800"
               />
             </div>
             <div>
@@ -153,7 +153,7 @@ export default function AvailabilityPage() {
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full p-2.5 border border-gray-200 rounded-xl text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 border border-gray-200 rounded-xl text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-neutral-800"
               />
             </div>
           </div>
@@ -166,7 +166,7 @@ export default function AvailabilityPage() {
             <select
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full appearance-none p-2.5 border border-gray-200 rounded-xl text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 pr-10"
+              className="w-full appearance-none p-2.5 border border-gray-200 rounded-xl text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-neutral-800 pr-10"
             >
               <option>Exams</option>
               <option>Personal</option>
@@ -191,13 +191,13 @@ export default function AvailabilityPage() {
             value={customReason}
             onChange={(e) => setCustomReason(e.target.value)}
             rows={4}
-            className="w-full p-3 border border-gray-200 rounded-xl text-sm text-gray-700 mb-6 resize-none focus:outline-none focus:ring-2 focus:ring-amber-500 placeholder-gray-300"
+            className="w-full p-3 border border-gray-200 rounded-xl text-sm text-gray-700 mb-6 resize-none focus:outline-none focus:ring-2 focus:ring-neutral-800 placeholder-gray-300"
           />
 
           {/* SAVE BUTTON */}
           <button
             onClick={handleSave}
-            className="w-full bg-amber-800 hover:bg-amber-700 text-white py-3.5 rounded-xl text-sm font-semibold tracking-wide transition-colors flex items-center justify-center gap-2"
+            className="w-full bg-neutral-900 hover:bg-neutral-800 text-white py-3.5 rounded-xl text-sm font-semibold tracking-wide transition-colors flex items-center justify-center gap-2"
           >
             Update Status
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -210,7 +210,7 @@ export default function AvailabilityPage() {
         <div className="w-full lg:w-72 flex flex-col gap-4">
 
           {/* Last Active Period */}
-          <div className="bg-amber-800 text-white rounded-2xl p-5">
+          <div className="bg-neutral-900 text-white rounded-2xl p-5">
             <div className="flex items-center gap-2 mb-3">
               <svg className="w-4 h-4 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -219,13 +219,13 @@ export default function AvailabilityPage() {
             </div>
             {lastEntry ? (
               <>
-                <p className="text-xs font-semibold text-amber-300 uppercase tracking-wider mb-0.5">
+                <p className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-0.5">
                   {lastEntry.start_date} &ndash; {lastEntry.end_date}
                 </p>
                 <p className="text-sm font-medium">{lastEntry.reason}</p>
               </>
             ) : (
-              <p className="text-xs text-amber-300">No entries yet</p>
+              <p className="text-xs text-neutral-400">No entries yet</p>
             )}
           </div>
 
@@ -235,7 +235,7 @@ export default function AvailabilityPage() {
             <ul className="space-y-3">
               {GUIDELINES.map((text, i) => (
                 <li key={i} className="flex gap-2.5 text-xs text-gray-500 leading-relaxed">
-                  <svg className="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-3.5 h-3.5 mt-0.5 shrink-0 text-neutral-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                   {text}

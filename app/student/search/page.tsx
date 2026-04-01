@@ -64,10 +64,10 @@ export default function DirectoryPage() {
           placeholder="Search by name, department..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 px-4 py-2 border rounded-full bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+          className="flex-1 px-4 py-2 border rounded-full bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-800"
         />
 
-        <button className="bg-amber-600 font-semibold text-white px-5 rounded-full hover:bg-amber-700 transition">
+        <button className="bg-neutral-800 font-semibold text-white px-5 rounded-full hover:bg-neutral-900 transition">
           Find Peers
         </button>
       </div>

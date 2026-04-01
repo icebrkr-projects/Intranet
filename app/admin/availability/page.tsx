@@ -56,12 +56,12 @@ type AvailabilityTab = "available" | "busy" | "upcoming";
 function getStatusToneClasses(tone: "available" | "busy") {
   return tone === "available"
     ? {
-        badge: "bg-[#eef7f2] text-[#1f7a45]",
-        dot: "bg-[#27bd66]",
+        badge: "bg-[#f4f4f4] text-[#595959]",
+        dot: "bg-[#868686]",
       }
     : {
-        badge: "bg-[#f9ece8] text-[#b0442f]",
-        dot: "bg-[#df5a3f]",
+        badge: "bg-[#efefef] text-[#626262]",
+        dot: "bg-[#7f7f7f]",
       };
 }
 
@@ -160,11 +160,11 @@ function StudentDetailsModal({
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-end bg-[rgba(15,40,52,0.6)] p-4 backdrop-blur-[8px] sm:p-5"
+      className="fixed inset-0 z-[120] flex items-center justify-end bg-[rgba(34,34,34,0.6)] p-4 backdrop-blur-[8px] sm:p-5"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[480px] overflow-y-auto rounded-[26px] bg-white shadow-[0_32px_80px_rgba(15,40,52,0.24)]"
+        className="w-full max-w-[480px] overflow-y-auto rounded-[26px] bg-white shadow-[0_32px_80px_rgba(34,34,34,0.24)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="relative rounded-t-[26px] bg-[linear-gradient(135deg,#8B4200_0%,#D96600_100%)] px-6 pb-6 pt-7">
@@ -207,15 +207,15 @@ function StudentDetailsModal({
               <span
                 className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
                   summary.tone === "available"
-                    ? "bg-[rgba(39,189,102,0.22)] text-[#8cd8a6]"
-                    : "bg-[rgba(223,90,63,0.2)] text-[#ffb2a2]"
+                    ? "bg-[rgba(134,134,134,0.22)] text-[#bcbcbc]"
+                    : "bg-[rgba(127,127,127,0.2)] text-[#c7c7c7]"
                 }`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
                     summary.tone === "available"
-                      ? "bg-[#27bd66]"
-                      : "bg-[#ff7f66]"
+                      ? "bg-[#868686]"
+                      : "bg-[#a2a2a2]"
                   }`}
                 />
                 {summary.tone === "available" ? "Available Now" : summary.status}
@@ -226,7 +226,7 @@ function StudentDetailsModal({
 
         <div className="space-y-5 px-6 py-6">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-[18px] border border-app-border bg-[#fbfcfd] px-4 py-3">
+            <div className="rounded-[18px] border border-app-border bg-[#fcfcfc] px-4 py-3">
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
                 Department
               </p>
@@ -234,7 +234,7 @@ function StudentDetailsModal({
                 {summary.department || "Not available"}
               </p>
             </div>
-            <div className="rounded-[18px] border border-app-border bg-[#fbfcfd] px-4 py-3">
+            <div className="rounded-[18px] border border-app-border bg-[#fcfcfc] px-4 py-3">
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
                 Program
               </p>
@@ -242,7 +242,7 @@ function StudentDetailsModal({
                 {summary.program || "Not available"}
               </p>
             </div>
-            <div className="rounded-[18px] border border-app-border bg-[#fbfcfd] px-4 py-3">
+            <div className="rounded-[18px] border border-app-border bg-[#fcfcfc] px-4 py-3">
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
                 Year
               </p>
@@ -250,7 +250,7 @@ function StudentDetailsModal({
                 {summary.year || `Semester ${summary.semester || "N/A"}`}
               </p>
             </div>
-            <div className="rounded-[18px] border border-app-border bg-[#fbfcfd] px-4 py-3">
+            <div className="rounded-[18px] border border-app-border bg-[#fcfcfc] px-4 py-3">
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
                 Current Status
               </p>
@@ -267,7 +267,7 @@ function StudentDetailsModal({
           </div>
 
           {summary.availability?.startDate || summary.availability?.endDate ? (
-            <div className="rounded-[20px] border border-app-border bg-[#fbfcfd] px-4 py-4">
+            <div className="rounded-[20px] border border-app-border bg-[#fcfcfc] px-4 py-4">
               <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
                 Saved Availability Window
               </p>
@@ -333,19 +333,19 @@ function StudentQueueCard({
 
       <div className="max-h-[620px] space-y-3 overflow-y-auto px-5 py-5 sm:px-6">
         {rows.length === 0 ? (
-          <div className="rounded-[22px] border border-dashed border-app-border bg-[#f9fbfc] px-5 py-8 text-sm leading-6 text-app-muted">
+          <div className="rounded-[22px] border border-dashed border-app-border bg-[#fbfbfb] px-5 py-8 text-sm leading-6 text-app-muted">
             {emptyState}
           </div>
         ) : (
           rows.map((student) => (
             <button
               key={student.id}
-              className="flex w-full items-center justify-between gap-3 rounded-[22px] border border-app-border bg-[#fbfcfd] px-4 py-4 text-left transition-all hover:-translate-y-[1px] hover:bg-white hover:shadow-[0_14px_28px_rgba(21,67,91,0.08)]"
+              className="flex w-full items-center justify-between gap-3 rounded-[22px] border border-app-border bg-[#fcfcfc] px-4 py-4 text-left transition-all hover:-translate-y-[1px] hover:bg-white hover:shadow-[0_14px_28px_rgba(56,56,56,0.08)]"
               onClick={() => onSelect(student.id)}
             >
               <div className="flex min-w-0 items-center gap-3">
                 {avatarMap[student.registrationNumber] ? (
-                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-[#eaf1f5]">
+                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-[#efefef]">
                     <Image
                       src={avatarMap[student.registrationNumber]}
                       alt={`${student.name} avatar`}
@@ -355,7 +355,7 @@ function StudentQueueCard({
                     />
                   </div>
                 ) : (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#eaf1f5] text-[0.72rem] font-semibold text-brand-700">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#efefef] text-[0.72rem] font-semibold text-brand-700">
                     {getInitials(student.name)}
                   </div>
                 )}
@@ -442,7 +442,7 @@ function UpcomingAbsencesPanel({
               {rows.length} records
             </h2>
           </div>
-          <div className="inline-flex min-w-[76px] justify-center rounded-full bg-[#eff4f7] px-3 py-2 text-sm font-semibold text-brand-700">
+          <div className="inline-flex min-w-[76px] justify-center rounded-full bg-[#f3f3f3] px-3 py-2 text-sm font-semibold text-brand-700">
             {rows.length}
           </div>
         </div>
@@ -450,7 +450,7 @@ function UpcomingAbsencesPanel({
 
       <div className="max-h-[620px] space-y-3 overflow-y-auto px-5 py-5 sm:px-6">
         {rows.length === 0 ? (
-          <div className="rounded-[22px] border border-dashed border-app-border bg-[#f9fbfc] px-5 py-8 text-sm leading-6 text-app-muted">
+          <div className="rounded-[22px] border border-dashed border-app-border bg-[#fbfbfb] px-5 py-8 text-sm leading-6 text-app-muted">
             No future absence records for the students currently in scope.
           </div>
         ) : (
@@ -474,7 +474,7 @@ function UpcomingAbsencesPanel({
                     </p>
                   </div>
                   {item.studentId ? (
-                    <span className="shrink-0 rounded-full bg-[#eef6f8] px-3 py-1 text-xs font-semibold text-brand-700">
+                    <span className="shrink-0 rounded-full bg-[#f4f4f4] px-3 py-1 text-xs font-semibold text-brand-700">
                       View
                     </span>
                   ) : null}
@@ -485,7 +485,7 @@ function UpcomingAbsencesPanel({
             return item.studentId ? (
               <button
                 key={item.id}
-                className="w-full rounded-[20px] border border-app-border bg-[#fbfcfd] px-4 py-4 text-left transition-all hover:-translate-y-[1px] hover:bg-white hover:shadow-[0_14px_28px_rgba(21,67,91,0.08)]"
+                className="w-full rounded-[20px] border border-app-border bg-[#fcfcfc] px-4 py-4 text-left transition-all hover:-translate-y-[1px] hover:bg-white hover:shadow-[0_14px_28px_rgba(56,56,56,0.08)]"
                 onClick={() => onSelect(item.studentId as string)}
               >
                 {content}
@@ -493,7 +493,7 @@ function UpcomingAbsencesPanel({
             ) : (
               <div
                 key={item.id}
-                className="rounded-[20px] border border-app-border bg-[#fbfcfd] px-4 py-4"
+                className="rounded-[20px] border border-app-border bg-[#fcfcfc] px-4 py-4"
               >
                 {content}
               </div>
@@ -816,7 +816,7 @@ export default function AdminAvailabilityPage() {
 
   return (
     <section className="p-2 sm:p-3">
-      <div className="rounded-[26px] border border-app-border/80 bg-white px-5 py-5 shadow-[0_12px_30px_rgba(21,67,91,0.05)] sm:px-6">
+      <div className="rounded-[26px] border border-app-border/80 bg-white px-5 py-5 shadow-[0_12px_30px_rgba(56,56,56,0.05)] sm:px-6">
         <p className="eyebrow">Student Availability</p>
         <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -831,10 +831,10 @@ export default function AdminAvailabilityPage() {
             <span
               className={`rounded-full border px-3 py-1.5 text-sm font-medium ${
                 currentAcademicDayStatus.isHoliday
-                  ? "border-[#f1d2ca] bg-[#fdf1ed] text-[#b0442f]"
+                  ? "border-[#dadada] bg-[#f4f4f4] text-[#626262]"
                   : currentAcademicDayStatus.dayOrder
-                    ? "border-[#cfe7d8] bg-[#eef7f2] text-[#1f7a45]"
-                    : "border-app-border bg-[#f7fafb] text-app-muted"
+                    ? "border-[#dedede] bg-[#f4f4f4] text-[#595959]"
+                    : "border-app-border bg-[#f9f9f9] text-app-muted"
               }`}
             >
               {currentAcademicDayStatus.isHoliday
@@ -842,17 +842,17 @@ export default function AdminAvailabilityPage() {
                 : `Day Order: ${currentAcademicDayStatus.dayOrder}`}
                  
             </span>
-            <span className="rounded-full border border-app-border bg-[#f7fafb] px-3 py-1.5 text-sm font-medium text-brand-700">
+            <span className="rounded-full border border-app-border bg-[#f9f9f9] px-3 py-1.5 text-sm font-medium text-brand-700">
               Live at {formatNowLabel(currentTime)}
             </span>
-            <span className="rounded-full border border-app-border bg-[#f7fafb] px-3 py-1.5 text-sm font-medium text-app-muted">
+            <span className="rounded-full border border-app-border bg-[#f9f9f9] px-3 py-1.5 text-sm font-medium text-app-muted">
               {formatTodayLabel(currentTime)}
             </span>
           </div>
         </div>
       </div>
 
-      <article className="mt-4 rounded-[26px] border border-app-border/80 bg-white px-5 py-5 shadow-[0_12px_30px_rgba(21,67,91,0.05)] sm:px-6">
+      <article className="mt-4 rounded-[26px] border border-app-border/80 bg-white px-5 py-5 shadow-[0_12px_30px_rgba(56,56,56,0.05)] sm:px-6">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div className="max-w-2xl">
             <p className="muted-label">Filters</p>
@@ -880,12 +880,12 @@ export default function AdminAvailabilityPage() {
         </div>
 
         <div className="mt-5 grid gap-3 xl:grid-cols-[minmax(0,1.8fr)_repeat(4,minmax(150px,0.78fr))]">
-          <label className="rounded-[18px] border border-app-border bg-[#f8fbfc] px-4 py-3">
+          <label className="rounded-[18px] border border-app-border bg-[#fafafa] px-4 py-3">
             <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
               Search
             </p>
             <input
-              className="mt-2 w-full border-none bg-transparent p-0 text-[1rem] text-brand-700 outline-none placeholder:text-[#89a0ab]"
+              className="mt-2 w-full border-none bg-transparent p-0 text-[1rem] text-brand-700 outline-none placeholder:text-[#9a9a9a]"
               placeholder="Name, reg no, department, or program"
               value={searchQuery}
               onChange={(event) => {
@@ -896,7 +896,7 @@ export default function AdminAvailabilityPage() {
             />
           </label>
 
-          <label className="rounded-[18px] border border-app-border bg-[#f8fbfc] px-4 py-3">
+          <label className="rounded-[18px] border border-app-border bg-[#fafafa] px-4 py-3">
             <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
               Department
             </p>
@@ -918,7 +918,7 @@ export default function AdminAvailabilityPage() {
             </select>
           </label>
 
-          <label className="rounded-[18px] border border-app-border bg-[#f8fbfc] px-4 py-3">
+          <label className="rounded-[18px] border border-app-border bg-[#fafafa] px-4 py-3">
             <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
               Program
             </p>
@@ -940,7 +940,7 @@ export default function AdminAvailabilityPage() {
             </select>
           </label>
 
-          <label className="rounded-[18px] border border-app-border bg-[#f8fbfc] px-4 py-3">
+          <label className="rounded-[18px] border border-app-border bg-[#fafafa] px-4 py-3">
             <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
               Year
             </p>
@@ -962,7 +962,7 @@ export default function AdminAvailabilityPage() {
             </select>
           </label>
 
-          <label className="rounded-[18px] border border-app-border bg-[#f8fbfc] px-4 py-3">
+          <label className="rounded-[18px] border border-app-border bg-[#fafafa] px-4 py-3">
             <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-app-muted">
               Status
             </p>
@@ -986,7 +986,7 @@ export default function AdminAvailabilityPage() {
         </div>
       </article>
 
-      <section className="mt-4 overflow-hidden rounded-[26px] border border-app-border/80 bg-white shadow-[0_12px_30px_rgba(21,67,91,0.05)]">
+      <section className="mt-4 overflow-hidden rounded-[26px] border border-app-border/80 bg-white shadow-[0_12px_30px_rgba(56,56,56,0.05)]">
         <div className="border-b border-app-border/80 px-4 py-4 sm:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-app-muted">
@@ -1000,19 +1000,19 @@ export default function AdminAvailabilityPage() {
                 key: "available" as const,
                 label: "Available",
                 count: availableNowRows.length,
-                activeClass: "bg-[#eef7f2] text-[#1f7a45] border-[#cfe7d8]",
+                activeClass: "bg-[#f4f4f4] text-[#595959] border-[#dedede]",
               },
               {
                 key: "busy" as const,
                 label: "Busy",
                 count: busyNowRows.length,
-                activeClass: "bg-[#f9ece8] text-[#b0442f] border-[#f1d2ca]",
+                activeClass: "bg-[#efefef] text-[#626262] border-[#dadada]",
               },
               {
                 key: "upcoming" as const,
                 label: "Upcoming Absentees",
                 count: upcomingAbsenceRows.length,
-                activeClass: "bg-[#eef6f8] text-brand-700 border-[#d7e5ea]",
+                activeClass: "bg-[#f4f4f4] text-brand-700 border-[#e1e1e1]",
               },
             ].map((tab) => {
               const active = activeTab === tab.key;
@@ -1023,7 +1023,7 @@ export default function AdminAvailabilityPage() {
                   className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
                     active
                       ? tab.activeClass
-                      : "border-app-border bg-white text-app-muted hover:bg-[#f7fafb]"
+                      : "border-app-border bg-white text-app-muted hover:bg-[#f9f9f9]"
                   }`}
                   onClick={() => setActiveTab(tab.key)}
                 >
