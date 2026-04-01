@@ -38,8 +38,8 @@ type MeetingRow = {
 };
 
 type AvailabilityDbRow = {
-  id?: string | null;
-  netid?: string | null;
+  id?: string;
+  netid?: string;
   data?: Record<string, unknown> | null;
   status?: string | null;
   reason?: string | null;
@@ -322,7 +322,14 @@ export default function AdminDashboard() {
 
   const now = useMemo(() => new Date(), []);
   const availabilityRows = useMemo(
-    () => normalizeAvailabilityRecords(availabilityRecords),
+    () =>
+      normalizeAvailabilityRecords(
+        availabilityRecords.map((record) => ({
+          ...record,
+          id: record.id ?? undefined,
+          netid: record.netid ?? undefined,
+        })),
+      ),
     [availabilityRecords],
   );
 
