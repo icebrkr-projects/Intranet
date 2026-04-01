@@ -39,6 +39,11 @@ const SHELL_CSS = `
   .shell-sidebar-desktop {
     display: flex;
   }
+  .shell-root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
   .shell-sidebar-mobile-backdrop {
     display: none;
   }
@@ -54,7 +59,9 @@ const SHELL_CSS = `
 
   /* Flex overflow fix — prevents children from blowing past container */
   .shell-main-pad {
+    flex: 1 1 auto;
     width: 0;
+    max-width: 100%;
     overflow-x: hidden;
   }
   /* Ensure page content never overflows */
@@ -77,7 +84,9 @@ const SHELL_CSS = `
     }
     .shell-main-pad {
       width: 100% !important;
+      flex-basis: 100% !important;
       min-width: 0 !important;
+      max-width: 100% !important;
       padding: 14px !important;
     }
     .shell-header-wrap {
@@ -290,7 +299,7 @@ export function RoleShell({
     <>
       <style>{SHELL_CSS}</style>
 
-      <div style={{ minHeight: "100vh", display: "flex", backgroundColor: "#fafafa" }}>
+      <div className="shell-root" style={{ minHeight: "100vh", display: "flex", backgroundColor: "#fafafa" }}>
 
         {/* ── Desktop Sidebar ──────────────────────────────────────── */}
         <aside

@@ -211,7 +211,7 @@ function StatCard({
   helper: string;
 }) {
   return (
-    <div className="rounded-[24px] border border-[#e8eef2] bg-white px-5 py-5 shadow-[0_16px_40px_rgba(15,23,42,0.05)]">
+    <div className="min-w-0 overflow-hidden rounded-[24px] border border-[#e8eef2] bg-white px-5 py-5 shadow-[0_16px_40px_rgba(15,23,42,0.05)]">
       <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#91a3af]">
         {label}
       </p>
@@ -246,9 +246,9 @@ function QueueCard({
   const countLabel = totalCount ?? visibleCount;
 
   return (
-    <div className="rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold tracking-[-0.03em] text-[#243845]">
+    <div className="min-w-0 overflow-hidden rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="min-w-0 text-lg font-semibold tracking-[-0.03em] text-[#243845]">
           {title}
         </h2>
         <div className="flex items-center gap-2">
@@ -281,7 +281,7 @@ function QueueCard({
         </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3 min-w-0">
         {rows.length === 0 ? (
           <div className="rounded-[20px] border border-dashed border-[#dbe5ea] bg-[#fbfdfe] px-4 py-6 text-sm text-[#7a919d]">
             {emptyLabel}
@@ -290,7 +290,7 @@ function QueueCard({
           rows.map((row) => (
             <div
               key={row.id}
-              className="rounded-[20px] border border-[#edf2f5] bg-[#fbfdfe] px-4 py-4"
+              className="min-w-0 overflow-hidden rounded-[20px] border border-[#edf2f5] bg-[#fbfdfe] px-4 py-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -536,14 +536,14 @@ export default function AdminDashboard() {
   }
 
   return (
-    <section className="space-y-6 p-2 sm:p-3">
-      <div className="rounded-[28px] border border-[#e8eef2] bg-white px-6 py-6 shadow-[0_18px_50px_rgba(15,23,42,0.06)] sm:px-8">
+    <section className="w-full max-w-full overflow-x-hidden space-y-4 p-0 sm:space-y-6 sm:p-2">
+      <div className="min-w-0 overflow-hidden rounded-[24px] border border-[#e8eef2] bg-white px-4 py-5 shadow-[0_18px_50px_rgba(15,23,42,0.06)] sm:rounded-[28px] sm:px-8 sm:py-6">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#8aa0ad]">
               Admin Dashboard
             </p>
-            <h1 className="mt-3 text-[2.2rem] font-semibold tracking-[-0.06em] text-[#223846]">
+            <h1 className="mt-3 text-[1.85rem] font-semibold tracking-[-0.06em] text-[#223846] sm:text-[2.2rem]">
               Dashboard Overview
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-[#6d8794]">
@@ -552,14 +552,14 @@ export default function AdminDashboard() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <span className="rounded-full border border-[#e5edf2] bg-[#f7fafc] px-4 py-2 text-sm font-medium text-[#4f6774]">
+            <span className="rounded-full border border-[#e5edf2] bg-[#f7fafc] px-3 py-2 text-xs font-medium text-[#4f6774] sm:px-4 sm:text-sm">
               {currentAcademicDayStatus.isHoliday
                 ? currentAcademicDayStatus.title || "Holiday"
                 : currentAcademicDayStatus.dayOrder
                   ? `Day Order ${currentAcademicDayStatus.dayOrder}`
                   : "Day Order Unknown"}
             </span>
-            <span className="rounded-full border border-[#e5edf2] bg-[#f7fafc] px-4 py-2 text-sm font-medium text-[#4f6774]">
+            <span className="rounded-full border border-[#e5edf2] bg-[#f7fafc] px-3 py-2 text-xs font-medium text-[#4f6774] sm:px-4 sm:text-sm">
               {now.toLocaleString([], {
                 weekday: "long",
                 month: "short",
@@ -572,7 +572,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-4">
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Total Students"
           value={students.length}
@@ -595,11 +595,11 @@ export default function AdminDashboard() {
         />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-12">
-        <div className="space-y-4 xl:col-span-8">
-          <div className="rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
+      <div className="grid min-w-0 gap-4 xl:grid-cols-12">
+        <div className="min-w-0 space-y-4 xl:col-span-8">
+          <div className="min-w-0 overflow-hidden rounded-[24px] border border-[#e8eef2] bg-white p-4 shadow-[0_18px_50px_rgba(15,23,42,0.05)] sm:rounded-[28px] sm:p-5">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
                 <h2 className="text-lg font-semibold tracking-[-0.03em] text-[#243845]">
                   Availability Snapshot
                 </h2>
@@ -607,12 +607,12 @@ export default function AdminDashboard() {
                   Live queues for students who can be contacted now and those who cannot.
                 </p>
               </div>
-              <span className="rounded-full bg-[#f3f7f9] px-3 py-1 text-xs font-semibold text-[#6d8794]">
+              <span className="w-fit rounded-full bg-[#f3f7f9] px-3 py-1 text-xs font-semibold text-[#6d8794]">
                 {students.length} total
               </span>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid min-w-0 gap-4 lg:grid-cols-2">
               <QueueCard
                 title="Available Now"
                 rows={pagedAvailableNow}
@@ -639,8 +639,8 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div className="space-y-4 xl:col-span-4">
-          <div className="rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
+        <div className="min-w-0 space-y-4 xl:col-span-4">
+          <div className="min-w-0 overflow-hidden rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
             <div className="mb-4 flex items-start gap-3">
               <div className="rounded-2xl bg-[#eef4f7] p-3 text-[#31586b]">
                 <CalendarDays className="h-5 w-5" />
@@ -679,7 +679,7 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div className="rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
+          <div className="min-w-0 overflow-hidden rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
             <div className="mb-4 flex items-start gap-3">
               <div className="rounded-2xl bg-[#eef4f7] p-3 text-[#31586b]">
                 <Clock3 className="h-5 w-5" />
@@ -718,7 +718,7 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div className="rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
+          <div className="min-w-0 overflow-hidden rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
             <div className="mb-4 flex items-start gap-3">
               <div className="rounded-2xl bg-[#eef4f7] p-3 text-[#31586b]">
                 <CircleAlert className="h-5 w-5" />
