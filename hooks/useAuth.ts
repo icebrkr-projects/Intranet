@@ -46,15 +46,15 @@ export function useAuth() {
   }, [rawUser]);
   const loading = false;
 
-  const logout = () => {
-    localStorage.removeItem("studentData");
-    window.dispatchEvent(new Event("student-data-updated"));
+ const logout = () => {
+  localStorage.removeItem("studentData");
+  window.dispatchEvent(new Event("student-data-updated"));
 
-    document.cookie =
-      "loggedIn=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
+  document.cookie = "loggedIn=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
+  document.cookie = "role=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
 
-    window.location.href = "/login";
-  };
+  window.location.href = "/login";
+};
 
   return { user, loading, logout };
 }
