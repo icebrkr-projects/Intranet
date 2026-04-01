@@ -48,10 +48,13 @@ export function useAuth() {
 
   const logout = () => {
     localStorage.removeItem("studentData");
+    localStorage.removeItem("netid");
     window.dispatchEvent(new Event("student-data-updated"));
 
     document.cookie =
       "loggedIn=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
+    document.cookie =
+      "role=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
 
     window.location.href = "/login";
   };

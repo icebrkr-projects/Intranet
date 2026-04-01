@@ -1,236 +1,684 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import { 
-  Book, Zap, Target, Clock, 
-  TrendingUp, Download, Search, Bell, HelpCircle, ChevronRight 
-} from 'lucide-react';
-import { supabase } from '@/lib/supabase';
-import SchedulingCalendar from '@/components/SchedulingCalendar';
-import MeetingCalendar from '@/components/MeetingCalendar';
+import { useEffect, useMemo, useState } from "react";
+import {
+  CalendarDays,
+  CircleAlert,
+  Clock3,
+} from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import {
+  buildAcademicDayStatusMap,
+  extractAcademicDayStatusRows,
+  getAcademicDayStatus,
+  type AcademicDayStatus,
+} from "@/lib/academic-calendar";
+import {
+  getCurrentAvailabilitySummary,
+  getUpcomingAbsences,
+  normalizeAvailabilityRecords,
+  type StudentRow,
+} from "@/lib/availability";
+import {
+  getStudentDepartment,
+  getStudentName,
+  getStudentProfileMeta,
+  getStudentProgram,
+  getStudentRegistrationNumber,
+  getStudentYearLabel,
+} from "@/lib/student-data";
 
-export default function AdminDashboard() {
-  const [courses, setCourses] = useState<any[]>([]);
-  const [overallAttendance, setOverallAttendance] = useState(0);
-  const [loading, setLoading] = useState(true);
+type MeetingRow = {
+  id: string;
+  title: string;
+  description?: string | null;
+  date: string;
+  time: string;
+  location?: string | null;
+};
 
-  useEffect(() => {
-    async function fetchData() {
-      if (!supabase) return;
+type AvailabilityDbRow = {
+  id?: string | null;
+  netid?: string | null;
+  data?: Record<string, unknown> | null;
+  status?: string | null;
+  reason?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  customReason?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  custom_reason?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+};
 
-      const { data: students } = await supabase.from('students').select('data');
-      if (!students) return;
+type AdminStudentSnapshot = {
+  id: string;
+  name: string;
+  registrationNumber: string;
+  department: string;
+  program: string;
+  year: string;
+  tone: "available" | "busy";
+  status: string;
+  reason: string;
+};
 
-      const courseMap: Record<string, { attendance_percentages: number[], hours_conducted: number, hours_absent: number, faculty_name: string }> = {};
-      let totalAttendance = 0;
-      let attendanceCount = 0;
+type ActivityItem = {
+  id: string;
+  label: string;
+  meta: string;
+  timeLabel: string;
+  tone: "neutral" | "positive" | "warning";
+};
 
-      students.forEach(student => {
-        const attendanceData = student.data?.attendance?.attendance;
-        if (attendanceData?.courses && Array.isArray(attendanceData.courses)) {
-          attendanceData.courses.forEach((course: any) => {
-            const title = course.course_title;
-            if (!courseMap[title]) {
-              courseMap[title] = { attendance_percentages: [], hours_conducted: 0, hours_absent: 0, faculty_name: course.faculty_name };
-            }
-            courseMap[title].attendance_percentages.push(course.attendance_percentage);
-            courseMap[title].hours_conducted += course.hours_conducted || 0;
-            courseMap[title].hours_absent += course.hours_absent || 0;
-          });
-          if (attendanceData.overall_attendance) {
-            totalAttendance += parseFloat(attendanceData.overall_attendance);
-            attendanceCount++;
-          }
-        }
-      });
-
-      const aggregatedCourses = Object.entries(courseMap).map(([title, data]) => ({
-        course_title: title,
-        faculty_name: data.faculty_name,
-        attendance_percentage: data.attendance_percentages.reduce((a, b) => a + b, 0) / data.attendance_percentages.length,
-        hours_conducted: data.hours_conducted,
-        hours_absent: data.hours_absent,
-      }));
-
-      setCourses(aggregatedCourses);
-      setOverallAttendance(attendanceCount > 0 ? totalAttendance / attendanceCount : 0);
-      setLoading(false);
-    }
-
-    fetchData();
-  }, []);
-
-  if (loading) {
-    return <div className="p-6 lg:p-10 min-h-screen flex items-center justify-center" style={{ background: "#fafafa" }}>
-      <div>Loading dashboard...</div>
-    </div>;
+function toDateTimeValue(date: string, time?: string | null) {
+  if (!date) {
+    return Number.NaN;
   }
 
-  // Stats Logic
-  const totalCourses = courses.length;
-  const avgAttendance = overallAttendance.toFixed(1);
-  const totalHours = courses.reduce((acc: number, c: any) => acc + (c.hours_conducted || 0), 0);
-  const totalAbsent = courses.reduce((acc: number, c: any) => acc + (c.hours_absent || 0), 0);
-  
-  // Find top performing
-  const topCourse = courses.length > 0 
-    ? courses.reduce((prev: any, curr: any) => curr.attendance_percentage > prev.attendance_percentage ? curr : prev)
-    : null;
+  return new Date(`${date}T${time || "00:00"}:00`).getTime();
+}
 
+function formatDateLabel(date: string, time?: string | null) {
+  const value = toDateTimeValue(date, time);
+  if (!Number.isFinite(value)) {
+    return date;
+  }
+
+  return new Date(value).toLocaleString([], {
+    month: "short",
+    day: "numeric",
+    hour: time ? "numeric" : undefined,
+    minute: time ? "2-digit" : undefined,
+  });
+}
+
+function formatRelativeTime(isoLike: string) {
+  const value = new Date(isoLike).getTime();
+  if (!Number.isFinite(value)) {
+    return isoLike;
+  }
+
+  const diffMs = Date.now() - value;
+  const diffMinutes = Math.round(diffMs / 60000);
+
+  if (diffMinutes < 1) {
+    return "Just now";
+  }
+  if (diffMinutes < 60) {
+    return `${diffMinutes}m ago`;
+  }
+
+  const diffHours = Math.round(diffMinutes / 60);
+  if (diffHours < 24) {
+    return `${diffHours}h ago`;
+  }
+
+  const diffDays = Math.round(diffHours / 24);
+  return `${diffDays}d ago`;
+}
+
+function toDayKey(value: Date | string) {
+  const date = value instanceof Date ? value : new Date(value);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+    date.getDate(),
+  ).padStart(2, "0")}`;
+}
+
+function resolveAcademicStatus(
+  students: StudentRow[],
+  academicDayMap: Map<string, AcademicDayStatus>,
+  now: Date,
+) {
+  const dateKey = now.toISOString().slice(0, 10);
+  const mapped = academicDayMap.get(dateKey);
+  if (mapped) {
+    return mapped;
+  }
+
+  const dayOrderCounts = new Map<number, number>();
+
+  for (const student of students) {
+    const status = getAcademicDayStatus(student.data, academicDayMap, now);
+    if (status.isHoliday) {
+      return status;
+    }
+
+    if (status.dayOrder) {
+      dayOrderCounts.set(status.dayOrder, (dayOrderCounts.get(status.dayOrder) ?? 0) + 1);
+    }
+  }
+
+  let topDayOrder: number | null = null;
+  let topCount = 0;
+  for (const [dayOrder, count] of dayOrderCounts) {
+    if (count > topCount) {
+      topDayOrder = dayOrder;
+      topCount = count;
+    }
+  }
+
+  if (topDayOrder) {
+    return {
+      date: dateKey,
+      dayOrder: topDayOrder,
+      isHoliday: false,
+      title: null,
+      source: "attendance" as const,
+    };
+  }
+
+  return {
+    date: dateKey,
+    dayOrder: null,
+    isHoliday: false,
+    title: null,
+    source: "unknown" as const,
+  };
+}
+
+function toneClasses(tone: "available" | "busy") {
+  if (tone === "available") {
+    return "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100";
+  }
+
+  return "bg-rose-50 text-rose-700 ring-1 ring-rose-100";
+}
+
+function activityToneClasses(tone: ActivityItem["tone"]) {
+  if (tone === "positive") {
+    return "bg-emerald-500";
+  }
+  if (tone === "warning") {
+    return "bg-amber-500";
+  }
+  return "bg-slate-400";
+}
+
+function StatCard({
+  label,
+  value,
+  helper,
+}: {
+  label: string;
+  value: string | number;
+  helper: string;
+}) {
   return (
-    <div className="p-6 lg:p-10 min-h-screen space-y-10" style={{ background: "#fafafa" }}>
-      
-      {/* HEADER SECTION */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <h1 className="text-3xl font-bold" style={{ color: "#262626" }}>Dashboard Overview</h1>
-          <p className="text-slate-500 mt-1">Monitoring student academic performance in real-time.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-5 py-2.5 bg-white border rounded-xl text-sm font-semibold shadow-sm" style={{ borderColor: "#d5d5d5", color: "#505050" }}>
-            <TrendingUp className="w-4 h-4" /> Last 30 Days
-          </button>
-          <button className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white shadow-sm" style={{ background: "linear-gradient(135deg, #7d7d7d, #505050)" }}>
-            <Download className="w-4 h-4" /> Export Report
-          </button>
-        </div>
+    <div className="rounded-[24px] border border-[#e8eef2] bg-white px-5 py-5 shadow-[0_16px_40px_rgba(15,23,42,0.05)]">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#91a3af]">
+        {label}
+      </p>
+      <div className="mt-3 text-[34px] font-semibold tracking-[-0.05em] text-[#223846]">
+        {value}
       </div>
-
-      {/* TOP STATS CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard title="TOTAL COURSES" value={totalCourses} icon={Book} badge="+4%" />
-        <StatCard title="AVG ATTENDANCE" value={`${avgAttendance}%`} icon={Zap} badge="LIVE" />
-        <StatCard title="TOP PERFORMING" value={topCourse?.course_title.split(" ")[0] || "N/A"} icon={Target} />
-        <StatCard title="TOTAL HOURS" value={totalHours} icon={Clock} />
-      </div>
-
-      {/* MIDDLE SECTION: TREND & DISTRIBUTION */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Attendance Trend Chart */}
-        <div className="lg:col-span-2 bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
-          <div className="mb-10">
-            <h3 className="text-xl font-bold" style={{ color: "#262626" }}>Attendance Trend</h3>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Per Course Percentage</p>
-          </div>
-          <div className="flex items-end justify-between h-64 px-4 relative">
-            {courses.map((c: any, i: number) => (
-              <div key={i} className="flex-1 flex flex-col items-center group">
-                <div className="w-full flex justify-center items-end h-full px-2 md:px-4">
-                    <div 
-                      className="w-full rounded-full relative overflow-hidden transition-colors" style={{ height: '100%', background: '#eaeaea' }}
-                    >
-                        <div 
-                          className="absolute bottom-0 w-full rounded-full transition-all duration-700 ease-out" style={{ height: `${c.attendance_percentage}%`, background: 'linear-gradient(to top, #505050, #7d7d7d)' }}
-                        >
-                            <div className="absolute top-2 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 text-white text-[10px] py-1 px-2 rounded-md shadow-xl -translate-y-full" style={{ background: "#505050" }}>
-                                {c.attendance_percentage}%
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <span className="text-[10px] font-bold text-slate-400 mt-6 uppercase tracking-tighter">
-                  {c.course_title.substring(0, 3)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Domain Distribution Card */}
-        <div className="p-8 rounded-[2rem] text-white flex flex-col justify-between shadow-2xl" style={{ background: "linear-gradient(135deg, #505050, #7d7d7d)" }}>
-          <div>
-            <h3 className="text-xl font-bold">Domain Distribution</h3>
-            <p className="text-slate-400 text-sm mt-1">Overall academic engagement metrics</p>
-            
-            <div className="mt-10">
-                <div className="flex justify-between text-xs font-bold uppercase tracking-widest mb-3">
-                    <span>Attendance Rate</span>
-                    <span style={{ color: "#bfbfbf" }}>{avgAttendance}%</span>
-                </div>
-                <div className="h-2 w-full rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.2)" }}>
-                    <div className="h-full rounded-full" style={{ width: `${avgAttendance}%`, background: "#bfbfbf" }} />
-                </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 mt-10">
-                <div className="p-4 rounded-2xl border" style={{ background: "rgba(255,255,255,0.1)", borderColor: "rgba(255,255,255,0.15)" }}>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase">Absent</p>
-                    <p className="text-xl font-bold mt-1">{totalAbsent}h</p>
-                </div>
-                <div className="p-4 rounded-2xl border" style={{ background: "rgba(255,255,255,0.1)", borderColor: "rgba(255,255,255,0.15)" }}>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase">Conducted</p>
-                    <p className="text-xl font-bold mt-1">{totalHours}h</p>
-                </div>
-            </div>
-          </div>
-          
-          <button className="mt-8 w-full py-4 border rounded-2xl text-sm font-bold flex items-center justify-center gap-2 transition-all" style={{ background: "rgba(255,255,255,0.1)", borderColor: "rgba(255,255,255,0.2)" }}>
-            VIEW DETAILED INSIGHTS <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* RECENT ACADEMIC ACTIVITY GRID */}
-      <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
-        <div className="flex justify-between items-center mb-10">
-          <h3 className="text-xl font-bold" style={{ color: "#262626" }}>Recent Academic Activity</h3>
-          <button className="text-xs font-bold text-slate-400 uppercase tracking-widest hover:text-slate-600 transition-colors">View History</button>
-        </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
-          {courses.map((c: any, i: number) => (
-            <div key={i} className="flex items-center justify-between group">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm" style={{ background: "#eaeaea", color: "#505050" }}>
-                  {c.course_title.charAt(0)}
-                </div>
-                <div>
-                  <h4 className="font-bold text-sm transition-colors" style={{ color: "#262626" }}>{c.course_title}</h4>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase mt-0.5">{c.faculty_name}</p>
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="text-sm font-black" style={{ color: "#262626" }}>{c.attendance_percentage}%</p>
-                <div className="h-1 w-16 bg-slate-100 rounded-full mt-2 overflow-hidden">
-                    <div className="h-full rounded-full" style={{ width: `${c.attendance_percentage}%`, background: "#6a6a6a" }} />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* MEETING CALENDAR */}
-      <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
-        <div className="mb-10">
-          <h3 className="text-xl font-bold" style={{ color: "#262626" }}>Meeting Calendar</h3>
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Schedule and manage meetings</p>
-        </div>
-        <MeetingCalendar />
-      </div>
-
+      <p className="mt-1 text-sm text-[#7a919d]">{helper}</p>
     </div>
   );
 }
 
-// Reusable Stat Card Component
-function StatCard({ title, value, icon: Icon, badge }: any) {
+function QueueCard({
+  title,
+  rows,
+  emptyLabel,
+}: {
+  title: string;
+  rows: AdminStudentSnapshot[];
+  emptyLabel: string;
+}) {
   return (
-    <div className="bg-white p-6 rounded-[1.5rem] border border-slate-100 shadow-sm flex flex-col justify-between min-h-[160px]">
-      <div className="flex justify-between items-start">
-        <div className="p-3 border rounded-2xl" style={{ background: "#fafafa", borderColor: "#d5d5d5", color: "#505050" }}>
-          <Icon className="w-5 h-5" />
-        </div>
-        {badge && (
-          <span className={`text-[10px] font-bold px-2 py-1 rounded-lg uppercase ${badge === 'LIVE' ? '' : ''}`} style={{ background: badge === 'LIVE' ? '#eaeaea' : '#eeeeee', color: badge === 'LIVE' ? '#7d7d7d' : '#6a6a6a' }}>
-            {badge}
-          </span>
+    <div className="rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-lg font-semibold tracking-[-0.03em] text-[#243845]">
+          {title}
+        </h2>
+        <span className="rounded-full bg-[#f3f7f9] px-3 py-1 text-xs font-semibold text-[#6d8794]">
+          {rows.length}
+        </span>
+      </div>
+
+      <div className="space-y-3">
+        {rows.length === 0 ? (
+          <div className="rounded-[20px] border border-dashed border-[#dbe5ea] bg-[#fbfdfe] px-4 py-6 text-sm text-[#7a919d]">
+            {emptyLabel}
+          </div>
+        ) : (
+          rows.map((row) => (
+            <div
+              key={row.id}
+              className="rounded-[20px] border border-[#edf2f5] bg-[#fbfdfe] px-4 py-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[#243845]">
+                    {row.name}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-[#7a919d]">
+                    {row.registrationNumber} • {row.department}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-[#8ea2ad]">
+                    {row.program}
+                    {row.year ? ` • ${row.year}` : ""}
+                  </p>
+                </div>
+
+                <span
+                  className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold ${toneClasses(
+                    row.tone,
+                  )}`}
+                >
+                  {row.status}
+                </span>
+              </div>
+              <p className="mt-3 text-sm text-[#58707d]">{row.reason}</p>
+            </div>
+          ))
         )}
       </div>
-      <div>
-        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{title}</p>
-        <h2 className="text-3xl font-black mt-1" style={{ color: "#262626" }}>{value}</h2>
-      </div>
     </div>
+  );
+}
+
+export default function AdminDashboard() {
+  const [students, setStudents] = useState<StudentRow[]>([]);
+  const [availabilityRecords, setAvailabilityRecords] = useState<AvailabilityDbRow[]>([]);
+  const [meetings, setMeetings] = useState<MeetingRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadDashboard() {
+      if (!supabase) {
+        setLoading(false);
+        return;
+      }
+
+      const [{ data: studentsData }, { data: availabilityData }, { data: meetingsData }] =
+        await Promise.all([
+          supabase.from("students").select("id, netid, data"),
+          supabase.from("availability").select("*"),
+          supabase.from("meetings").select("*").order("date", { ascending: true }),
+        ]);
+
+      if (cancelled) {
+        return;
+      }
+
+      setStudents(((studentsData ?? []) as StudentRow[]) ?? []);
+      setAvailabilityRecords(((availabilityData ?? []) as AvailabilityDbRow[]) ?? []);
+      setMeetings(((meetingsData ?? []) as MeetingRow[]) ?? []);
+      setLoading(false);
+    }
+
+    loadDashboard();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const now = useMemo(() => new Date(), []);
+  const availabilityRows = useMemo(
+    () => normalizeAvailabilityRecords(availabilityRecords),
+    [availabilityRecords],
+  );
+
+  const academicDayMap = useMemo(() => {
+    const rows = students.flatMap((student) => extractAcademicDayStatusRows(student.data));
+    return buildAcademicDayStatusMap(rows);
+  }, [students]);
+
+  const studentSnapshots = useMemo<AdminStudentSnapshot[]>(() => {
+    const availabilityMap = new Map(
+      availabilityRows.map((row) => [row.netid, row.data]),
+    );
+
+    return students
+      .map((student) => {
+        const summary = getCurrentAvailabilitySummary(
+          student,
+          availabilityMap,
+          academicDayMap,
+          now,
+        );
+
+        return {
+          id: student.id,
+          name: getStudentName(student.data),
+          registrationNumber: getStudentRegistrationNumber(student.data),
+          department: getStudentDepartment(student.data),
+          program: getStudentProgram(student.data),
+          year: getStudentYearLabel(student.data),
+          tone: summary.status as "available" | "busy",
+          status: summary.label,
+          reason: summary.reason,
+        };
+      })
+      .sort((left, right) => left.name.localeCompare(right.name));
+  }, [academicDayMap, availabilityRows, now, students]);
+
+  const availableNow = useMemo(
+    () => studentSnapshots.filter((row) => row.tone === "available"),
+    [studentSnapshots],
+  );
+  const busyNow = useMemo(
+    () => studentSnapshots.filter((row) => row.tone === "busy"),
+    [studentSnapshots],
+  );
+  const upcomingAbsences = useMemo(
+    () => getUpcomingAbsences(students, availabilityRows, now).slice(0, 4),
+    [availabilityRows, now, students],
+  );
+  const currentAcademicDayStatus = useMemo(
+    () => resolveAcademicStatus(students, academicDayMap, now),
+    [academicDayMap, now, students],
+  );
+
+  const upcomingMeetings = useMemo(() => {
+    const todayKey = toDayKey(now);
+    return meetings
+      .filter((meeting) => meeting.date >= todayKey)
+      .sort(
+        (left, right) =>
+          toDateTimeValue(left.date, left.time) - toDateTimeValue(right.date, right.time),
+      )
+      .slice(0, 3);
+  }, [meetings, now]);
+
+  const recentUpdates = useMemo<ActivityItem[]>(() => {
+    const profileUpdates = students
+      .map((student) => {
+        const profile = getStudentProfileMeta(student.data);
+        if (!profile.updatedAt) {
+          return null;
+        }
+
+        return {
+          id: `profile-${student.id}`,
+          label: `${getStudentName(student.data)} updated profile`,
+          meta: profile.primaryDomain || "Profile updated",
+          timeLabel: formatRelativeTime(profile.updatedAt),
+          tone: "neutral" as const,
+          sortKey: new Date(profile.updatedAt).getTime(),
+        };
+      })
+      .filter((item): item is ActivityItem & { sortKey: number } => Boolean(item));
+
+    const availabilityUpdates = availabilityRecords
+      .map((record) => {
+        const timestamp = record.updated_at || record.created_at;
+        if (!timestamp || !record.netid) {
+          return null;
+        }
+
+        const student =
+          students.find(
+            (row) =>
+              getStudentRegistrationNumber(row.data) === record.netid ||
+              row.netid === record.netid,
+          ) ?? null;
+
+        const label = student
+          ? `${getStudentName(student.data)} updated availability`
+          : `${record.netid} updated availability`;
+
+        const meta =
+          record.custom_reason ||
+          record.customReason ||
+          record.reason ||
+          record.status ||
+          "Availability changed";
+
+        return {
+          id: `availability-${record.id ?? record.netid}`,
+          label,
+          meta: String(meta),
+          timeLabel: formatRelativeTime(timestamp),
+          tone: "warning" as const,
+          sortKey: new Date(timestamp).getTime(),
+        };
+      })
+      .filter((item): item is ActivityItem & { sortKey: number } => Boolean(item));
+
+    return [...profileUpdates, ...availabilityUpdates]
+      .sort((left, right) => right.sortKey - left.sortKey)
+      .slice(0, 4)
+      .map((entry) => {
+        const { sortKey, ...item } = entry;
+        void sortKey;
+        return item;
+      });
+  }, [availabilityRecords, students]);
+
+  if (loading) {
+    return (
+      <section className="flex min-h-[70vh] items-center justify-center">
+        <div className="rounded-2xl border border-[#e8eef2] bg-white px-5 py-4 text-sm text-[#6d8794] shadow-[0_16px_40px_rgba(15,23,42,0.05)]">
+          Loading dashboard...
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="space-y-6 p-2 sm:p-3">
+      <div className="rounded-[28px] border border-[#e8eef2] bg-white px-6 py-6 shadow-[0_18px_50px_rgba(15,23,42,0.06)] sm:px-8">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#8aa0ad]">
+              Admin Dashboard
+            </p>
+            <h1 className="mt-3 text-[2.2rem] font-semibold tracking-[-0.06em] text-[#223846]">
+              Dashboard Overview
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm text-[#6d8794]">
+              One-screen operational view for today’s student network status.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <span className="rounded-full border border-[#e5edf2] bg-[#f7fafc] px-4 py-2 text-sm font-medium text-[#4f6774]">
+              {currentAcademicDayStatus.isHoliday
+                ? currentAcademicDayStatus.title || "Holiday"
+                : currentAcademicDayStatus.dayOrder
+                  ? `Day Order ${currentAcademicDayStatus.dayOrder}`
+                  : "Day Order Unknown"}
+            </span>
+            <span className="rounded-full border border-[#e5edf2] bg-[#f7fafc] px-4 py-2 text-sm font-medium text-[#4f6774]">
+              {now.toLocaleString([], {
+                weekday: "long",
+                month: "short",
+                day: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-4">
+        <StatCard
+          label="Total Students"
+          value={students.length}
+          helper="Profiles currently available in the admin network."
+        />
+        <StatCard
+          label="Available Now"
+          value={availableNow.length}
+          helper="Students free right now for outreach or support."
+        />
+        <StatCard
+          label="Busy Now"
+          value={busyNow.length}
+          helper="Students in class or manually marked unavailable."
+        />
+        <StatCard
+          label="Upcoming Absences"
+          value={upcomingAbsences.length}
+          helper="Planned absences that affect near-term scheduling."
+        />
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-12">
+        <div className="space-y-4 xl:col-span-8">
+          <div className="rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-semibold tracking-[-0.03em] text-[#243845]">
+                  Availability Snapshot
+                </h2>
+                <p className="mt-1 text-sm text-[#7a919d]">
+                  Live queues for students who can be contacted now and those who cannot.
+                </p>
+              </div>
+              <span className="rounded-full bg-[#f3f7f9] px-3 py-1 text-xs font-semibold text-[#6d8794]">
+                {students.length} total
+              </span>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              <QueueCard
+                title="Available Now"
+                rows={availableNow.slice(0, 4)}
+                emptyLabel="No students are currently marked available."
+              />
+              <QueueCard
+                title="Busy / Unavailable"
+                rows={busyNow.slice(0, 4)}
+                emptyLabel="Nobody is currently blocked or in class."
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-4 xl:col-span-4">
+          <div className="rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
+            <div className="mb-4 flex items-start gap-3">
+              <div className="rounded-2xl bg-[#eef4f7] p-3 text-[#31586b]">
+                <CalendarDays className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold tracking-[-0.03em] text-[#243845]">
+                  Upcoming Absences
+                </h2>
+                <p className="mt-1 text-sm text-[#7a919d]">
+                  Next planned unavailability windows.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {upcomingAbsences.length === 0 ? (
+                <div className="rounded-[20px] border border-dashed border-[#dbe5ea] bg-[#fbfdfe] px-4 py-5 text-sm text-[#7a919d]">
+                  No upcoming absences recorded.
+                </div>
+              ) : (
+                upcomingAbsences.map((absence) => (
+                  <div
+                    key={absence.id}
+                    className="rounded-[20px] border border-[#edf2f5] bg-[#fbfdfe] px-4 py-4"
+                  >
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8ca0ab]">
+                      {absence.dateLabel}
+                    </p>
+                    <p className="mt-2 text-sm font-semibold text-[#243845]">
+                      {absence.title}
+                    </p>
+                    <p className="mt-1 text-sm text-[#5e7682]">{absence.subtitle}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
+            <div className="mb-4 flex items-start gap-3">
+              <div className="rounded-2xl bg-[#eef4f7] p-3 text-[#31586b]">
+                <Clock3 className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold tracking-[-0.03em] text-[#243845]">
+                  Meetings Overview
+                </h2>
+                <p className="mt-1 text-sm text-[#7a919d]">
+                  Upcoming meetings from the shared calendar.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {upcomingMeetings.length === 0 ? (
+                <div className="rounded-[20px] border border-dashed border-[#dbe5ea] bg-[#fbfdfe] px-4 py-5 text-sm text-[#7a919d]">
+                  No upcoming meetings scheduled.
+                </div>
+              ) : (
+                upcomingMeetings.map((meeting) => (
+                  <div
+                    key={meeting.id}
+                    className="rounded-[20px] border border-[#edf2f5] bg-[#fbfdfe] px-4 py-4"
+                  >
+                    <p className="text-sm font-semibold text-[#243845]">{meeting.title}</p>
+                    <p className="mt-1 text-sm text-[#5e7682]">
+                      {formatDateLabel(meeting.date, meeting.time)}
+                    </p>
+                    {meeting.location ? (
+                      <p className="mt-1 text-xs text-[#8ca0ab]">{meeting.location}</p>
+                    ) : null}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
+            <div className="mb-4 flex items-start gap-3">
+              <div className="rounded-2xl bg-[#eef4f7] p-3 text-[#31586b]">
+                <CircleAlert className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold tracking-[-0.03em] text-[#243845]">
+                  Recent Updates
+                </h2>
+                <p className="mt-1 text-sm text-[#7a919d]">
+                  Latest profile and availability changes.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {recentUpdates.length === 0 ? (
+                <div className="rounded-[20px] border border-dashed border-[#dbe5ea] bg-[#fbfdfe] px-4 py-5 text-sm text-[#7a919d]">
+                  No recent updates captured yet.
+                </div>
+              ) : (
+                recentUpdates.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-start gap-3 rounded-[20px] border border-[#edf2f5] bg-[#fbfdfe] px-4 py-4"
+                  >
+                    <span
+                      className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${activityToneClasses(
+                        item.tone,
+                      )}`}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#243845]">{item.label}</p>
+                      <p className="mt-1 truncate text-sm text-[#5e7682]">{item.meta}</p>
+                    </div>
+                    <span className="shrink-0 text-xs font-medium text-[#8ca0ab]">
+                      {item.timeLabel}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
