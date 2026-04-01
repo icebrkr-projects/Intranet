@@ -647,30 +647,7 @@ export default function StudentDashboardPage() {
               </div>
             </div>
 
-            {/* Attendance per course */}
-            {attCourseList.length > 0 && (
-              <div className="sp-card" style={{ background:"#fff", borderRadius:20, border:"1px solid #e4edf1", boxShadow:"0 8px 28px rgba(21,67,91,.07)", overflow:"hidden", animationDelay:"0.1s" }}>
-                <div style={{ padding:"18px 22px 0", display:"flex", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:8 }}>
-                  <div>
-                    <p style={{ margin:0, fontSize:9, fontWeight:800, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.15em" }}>Attendance Tracker</p>
-                    <h2 style={{ margin:"3px 0 0", fontSize:15, fontWeight:800, color:"#17313f" }}>Course-wise Attendance</h2>
-                  </div>
-                  <div style={{ textAlign:"center", padding:"8px 14px", background: overallAtt && Number(overallAtt) >= 75 ? "rgba(39,189,102,.08)" : "rgba(239,68,68,.08)", borderRadius:12, border:`1px solid ${overallAtt && Number(overallAtt) >= 75 ? "rgba(39,189,102,.2)" : "rgba(239,68,68,.2)"}` }}>
-                    <p style={{ margin:0, fontSize:18, fontWeight:800, color: overallAtt && Number(overallAtt) >= 75 ? "#1D7942" : "#EF4444", letterSpacing:"-0.03em" }}>
-                      {overallAtt ? `${Number(overallAtt).toFixed(1)}%` : "—"}
-                    </p>
-                    <p style={{ margin:"2px 0 0", fontSize:9, color:"#94aab5", fontWeight:700, textTransform:"uppercase", letterSpacing:"0.1em" }}>Overall</p>
-                  </div>
-                </div>
-                <div style={{ padding:"14px 22px 20px" }}>
-                  <div className="sp-att-grid">
-                    {attCourseList.map(([code, info]) => (
-                      <AttCourseCard key={code} code={code} info={info} />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
+            
 
             {/* Live Schedule */}
             <div className="sp-card" style={{ background:"#fff", borderRadius:20, border:"1px solid #e4edf1", boxShadow:"0 8px 28px rgba(21,67,91,.07)", overflow:"hidden", animationDelay:"0.12s" }}>
@@ -812,43 +789,7 @@ export default function StudentDashboardPage() {
               )}
             </div>
 
-            {/* Quick Stats */}
-            {attCourseList.length > 0 && (
-              <div className="sp-card" style={{ background:"#fff", borderRadius:20, border:"1px solid #e4edf1", boxShadow:"0 8px 28px rgba(21,67,91,.07)", padding:"20px 22px", animationDelay:"0.14s" }}>
-                <p style={{ margin:"0 0 14px", fontSize:9, fontWeight:800, color:"#94aab5", textTransform:"uppercase", letterSpacing:"0.15em" }}>Quick Stats</p>
-                <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
-                  <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"10px 14px", background:"rgba(239,68,68,.05)", borderRadius:12, border:"1px solid rgba(239,68,68,.1)" }}>
-                    <span style={{ fontSize:12, fontWeight:600, color:"#17313f" }}>Total Hours Absent</span>
-                    <span style={{ fontSize:16, fontWeight:800, color:"#EF4444" }}>{dig(data,"attendance.attendance.total_hours_absent") || "—"}</span>
-                  </div>
-                  <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"10px 14px", background:"rgba(40,91,108,.05)", borderRadius:12, border:"1px solid rgba(40,91,108,.08)" }}>
-                    <span style={{ fontSize:12, fontWeight:600, color:"#17313f" }}>Total Hours Conducted</span>
-                    <span style={{ fontSize:16, fontWeight:800, color:"#285b6c" }}>{dig(data,"attendance.attendance.total_hours_conducted") || "—"}</span>
-                  </div>
-                  {(() => {
-                    const below = attCourseList.filter(([, info]: [string, any]) => Number(info.attendance_percentage) < 75);
-                    if (below.length === 0) return (
-                      <div style={{ display:"flex", alignItems:"center", gap:8, padding:"10px 14px", background:"rgba(39,189,102,.06)", borderRadius:12, border:"1px solid rgba(39,189,102,.15)" }}>
-                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5 6.5-7" stroke="#27BD66" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                        <span style={{ fontSize:12, fontWeight:600, color:"#1D7942" }}>All courses above 75% 🎉</span>
-                      </div>
-                    );
-                    return (
-                      <div style={{ padding:"10px 14px", background:"rgba(239,68,68,.05)", borderRadius:12, border:"1px solid rgba(239,68,68,.12)" }}>
-                        <p style={{ margin:"0 0 6px", fontSize:11, fontWeight:700, color:"#EF4444" }}>
-                          {below.length} course{below.length > 1 ? "s" : ""} below 75%
-                        </p>
-                        {below.map(([, info]: [string, any]) => (
-                          <p key={info.course_title} style={{ margin:"2px 0 0", fontSize:11, color:"#94aab5" }}>
-                            · {info.course_title} — {Number(info.attendance_percentage).toFixed(1)}%
-                          </p>
-                        ))}
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-            )}
+  
 
           </div>
         </div>
