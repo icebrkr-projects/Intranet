@@ -226,21 +226,59 @@ function StatCard({
 function QueueCard({
   title,
   rows,
+  totalCount,
+  page,
+  totalPages,
+  onPrevious,
+  onNext,
   emptyLabel,
 }: {
   title: string;
   rows: AdminStudentSnapshot[];
+  totalCount?: number;
+  page?: number;
+  totalPages?: number;
+  onPrevious?: () => void;
+  onNext?: () => void;
   emptyLabel: string;
 }) {
+  const visibleCount = rows.length;
+  const countLabel = totalCount ?? visibleCount;
+
   return (
     <div className="rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-semibold tracking-[-0.03em] text-[#243845]">
           {title}
         </h2>
-        <span className="rounded-full bg-[#f3f7f9] px-3 py-1 text-xs font-semibold text-[#6d8794]">
-          {rows.length}
-        </span>
+        <div className="flex items-center gap-2">
+          {typeof page === "number" && typeof totalPages === "number" && totalPages > 1 ? (
+            <div className="flex items-center gap-1 rounded-full border border-[#e3ebf0] bg-white px-1 py-1">
+              <button
+                type="button"
+                onClick={onPrevious}
+                disabled={page <= 1}
+                className="rounded-full px-2 py-1 text-[11px] font-semibold text-[#6d8794] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Prev
+              </button>
+              <span className="px-1 text-[11px] font-semibold text-[#6d8794]">
+                {page}/{totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={onNext}
+                disabled={page >= totalPages}
+                className="rounded-full px-2 py-1 text-[11px] font-semibold text-[#6d8794] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          ) : null}
+          <span className="rounded-full bg-[#f3f7f9] px-3 py-1 text-xs font-semibold text-[#6d8794]">
+            {countLabel}
+          </span>
+        </div>
       </div>
 
       <div className="space-y-3">
@@ -281,6 +319,12 @@ function QueueCard({
           ))
         )}
       </div>
+
+      {totalCount !== undefined && totalCount > visibleCount ? (
+        <p className="mt-4 text-xs font-medium text-[#8aa0ad]">
+          Showing {visibleCount} of {totalCount}.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -290,6 +334,8 @@ export default function AdminDashboard() {
   const [availabilityRecords, setAvailabilityRecords] = useState<AvailabilityDbRow[]>([]);
   const [meetings, setMeetings] = useState<MeetingRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [availablePage, setAvailablePage] = useState(1);
+  const [busyPage, setBusyPage] = useState(1);
 
   useEffect(() => {
     let cancelled = false;
@@ -379,6 +425,21 @@ export default function AdminDashboard() {
     () => studentSnapshots.filter((row) => row.tone === "busy"),
     [studentSnapshots],
   );
+  const queuePageSize = 4;
+  const availableTotalPages = Math.max(1, Math.ceil(availableNow.length / queuePageSize));
+  const busyTotalPages = Math.max(1, Math.ceil(busyNow.length / queuePageSize));
+  const safeAvailablePage = Math.min(availablePage, availableTotalPages);
+  const safeBusyPage = Math.min(busyPage, busyTotalPages);
+
+  const pagedAvailableNow = useMemo(() => {
+    const start = (safeAvailablePage - 1) * queuePageSize;
+    return availableNow.slice(start, start + queuePageSize);
+  }, [availableNow, safeAvailablePage]);
+
+  const pagedBusyNow = useMemo(() => {
+    const start = (safeBusyPage - 1) * queuePageSize;
+    return busyNow.slice(start, start + queuePageSize);
+  }, [busyNow, safeBusyPage]);
   const upcomingAbsences = useMemo(
     () => getUpcomingAbsences(students, availabilityRows, now).slice(0, 4),
     [availabilityRows, now, students],
@@ -554,12 +615,24 @@ export default function AdminDashboard() {
             <div className="grid gap-4 lg:grid-cols-2">
               <QueueCard
                 title="Available Now"
-                rows={availableNow.slice(0, 4)}
+                rows={pagedAvailableNow}
+                totalCount={availableNow.length}
+                page={safeAvailablePage}
+                totalPages={availableTotalPages}
+                onPrevious={() => setAvailablePage((page) => Math.max(1, page - 1))}
+                onNext={() =>
+                  setAvailablePage((page) => Math.min(availableTotalPages, page + 1))
+                }
                 emptyLabel="No students are currently marked available."
               />
               <QueueCard
                 title="Busy / Unavailable"
-                rows={busyNow.slice(0, 4)}
+                rows={pagedBusyNow}
+                totalCount={busyNow.length}
+                page={safeBusyPage}
+                totalPages={busyTotalPages}
+                onPrevious={() => setBusyPage((page) => Math.max(1, page - 1))}
+                onNext={() => setBusyPage((page) => Math.min(busyTotalPages, page + 1))}
                 emptyLabel="Nobody is currently blocked or in class."
               />
             </div>
