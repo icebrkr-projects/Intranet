@@ -75,6 +75,25 @@ const SHELL_CSS = `
     .shell-search-input {
       width: 160px !important;
     }
+    .shell-main-pad {
+      width: 100% !important;
+      min-width: 0 !important;
+      padding: 14px !important;
+    }
+    .shell-header-wrap {
+      flex-wrap: wrap !important;
+      align-items: flex-start !important;
+    }
+    .shell-title-wrap {
+      min-width: 0 !important;
+      max-width: 100% !important;
+      flex: 1 1 100% !important;
+    }
+    .shell-header-right {
+      width: 100% !important;
+      justify-content: space-between !important;
+      flex-wrap: wrap !important;
+    }
   }
 
   /* Mobile */
@@ -93,6 +112,14 @@ const SHELL_CSS = `
     }
     .shell-header-pad {
       padding: 10px 14px !important;
+    }
+    .shell-main-pad > main {
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+    .shell-title-row {
+      flex-wrap: wrap !important;
+      row-gap: 6px !important;
     }
   }
 `;
@@ -365,7 +392,7 @@ export function RoleShell({
         >
           {/* ── Top Navbar ─────────────────────────────────────────── */}
           <header
-            className="shell-header-pad"
+            className="shell-header-pad shell-header-wrap"
             style={{
               backgroundColor: "#ffffff",
               borderRadius: "14px",
@@ -379,7 +406,7 @@ export function RoleShell({
             }}
           >
             {/* Left: Hamburger (mobile) + Title */}
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
+            <div className="shell-title-wrap" style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
               {/* Hamburger */}
               <button
                 className="shell-hamburger"
@@ -407,7 +434,7 @@ export function RoleShell({
                 </svg>
               </button>
 
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
+              <div className="shell-title-row" style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
                 <h1 style={{ fontWeight: 700, fontSize: "17px", color: "#181818", margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {derivedTitle}
                 </h1>
@@ -418,7 +445,7 @@ export function RoleShell({
             </div>
 
             {/* Right: Search + icons + avatar */}
-            <div className="shell-header-right-gap" style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
+            <div className="shell-header-right shell-header-right-gap" style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
               {/* Search */}
               <div style={{ position: "relative" }}>
                 <svg width="14" height="14" viewBox="0 0 15 15" fill="none" style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)", color: "#a2a2a2", pointerEvents: "none" }}>
