@@ -1,12 +1,14 @@
-export default function Home() {
-  return (
-    <main className="app-shell py-6 sm:py-8">
-      <div className="app-container">
-        <section className="app-panel p-6 sm:p-8">
-          <p className="eyebrow">Icebrkr Intranet</p>
-          <h1 className="section-title mt-4">Frontend foundation</h1>
-        </section>
-      </div>
-    </main>
-  );
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
+export default async function Home() {
+  const cookieStore = await cookies();
+  const isLoggedIn = cookieStore.get("loggedIn");
+  const role = cookieStore.get("role")?.value;
+
+  if (!isLoggedIn) {
+    redirect("/login");
+  }
+
+  redirect(role === "admin" ? "/admin" : "/student");
 }

@@ -226,12 +226,17 @@ function StatCard({
 function QueueCard({
   title,
   rows,
+  totalCount,
   emptyLabel,
 }: {
   title: string;
   rows: AdminStudentSnapshot[];
+  totalCount?: number;
   emptyLabel: string;
 }) {
+  const visibleCount = rows.length;
+  const countLabel = totalCount ?? visibleCount;
+
   return (
     <div className="rounded-[28px] border border-[#e8eef2] bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
       <div className="mb-4 flex items-center justify-between">
@@ -239,7 +244,7 @@ function QueueCard({
           {title}
         </h2>
         <span className="rounded-full bg-[#f3f7f9] px-3 py-1 text-xs font-semibold text-[#6d8794]">
-          {rows.length}
+          {countLabel}
         </span>
       </div>
 
@@ -281,6 +286,12 @@ function QueueCard({
           ))
         )}
       </div>
+
+      {totalCount !== undefined && totalCount > visibleCount ? (
+        <p className="mt-4 text-xs font-medium text-[#8aa0ad]">
+          Showing {visibleCount} of {totalCount}.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -555,11 +566,13 @@ export default function AdminDashboard() {
               <QueueCard
                 title="Available Now"
                 rows={availableNow.slice(0, 4)}
+                totalCount={availableNow.length}
                 emptyLabel="No students are currently marked available."
               />
               <QueueCard
                 title="Busy / Unavailable"
                 rows={busyNow.slice(0, 4)}
+                totalCount={busyNow.length}
                 emptyLabel="Nobody is currently blocked or in class."
               />
             </div>
