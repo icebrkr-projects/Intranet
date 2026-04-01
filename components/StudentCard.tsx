@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 type StudentCardProps = {
   student: {
     data: {
@@ -7,47 +9,69 @@ type StudentCardProps = {
         student_info?: {
           name?: string;
           department?: string;
+          registration_number?: string;
+        };
+      };
+      attendance?: {
+        student_info?: {
+          name?: string;
+          department?: string;
+          registration_number?: string;
         };
       };
     };
   };
+  profile?: {
+    avatar_url?: string;
+  };
 };
 
-export default function StudentCard({ student }: StudentCardProps) {
-  const info = student?.data?.timetable?.student_info;
+export default function StudentCard({ student, profile }: StudentCardProps) {
+  const info = student?.data?.timetable?.student_info || student?.data?.attendance?.student_info;
+  const name = info?.name || "Student";
+  const department = info?.department || "";
+  const avatarUrl = profile?.avatar_url;
 
   return (
     <div className="bg-white rounded-2xl p-4 shadow-sm hover:shadow-md transition">
       
       {/* Top */}
       <div className="flex items-center gap-3 mb-3">
-        <div className="w-10 h-10 rounded-full bg-gray-300" />
+        <div className="relative w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0" style={{ background: "linear-gradient(135deg, #D96600, #FF9A00)" }}>
+          {avatarUrl ? (
+            <Image src={avatarUrl} alt={name} fill sizes="40px" className="object-cover" />
+          ) : (
+            <span className="text-white font-bold text-sm tracking-wide">
+              {name.trim().charAt(0).toUpperCase()}
+            </span>
+          )}
+        </div>
         
         <div>
-          <h3 className="text-sm font-semibold">
-            {info?.name || "Student"}
+          <h3 className="text-sm font-semibold truncate max-w-[140px]" title={name}>
+            {name}
           </h3>
-          <p className="text-xs text-gray-500">
-            {info?.department}
+          <p className="text-xs text-gray-500 truncate max-w-[140px]" title={department}>
+            {department}
           </p>
         </div>
 
-        <span className="ml-auto text-xs bg-teal-100 text-teal-600 px-2 py-1 rounded-full">
+        <span className="ml-auto text-xs px-2 py-1 rounded-full" style={{ background: "#E2F6E8", color: "#1C9752" }}>
           Available
         </span>
       </div>
 
       {/* Skills */}
       <div className="flex flex-wrap gap-2 mb-3">
-        <span className="text-xs bg-gray-100 px-2 py-1 rounded">React</span>
-        <span className="text-xs bg-gray-100 px-2 py-1 rounded">Python</span>
+        <span className="text-xs px-2 py-1 rounded" style={{ background: "#FFE6C8", color: "#8B4200" }}>React</span>
+        <span className="text-xs px-2 py-1 rounded" style={{ background: "#FFE6C8", color: "#8B4200" }}>Python</span>
       </div>
 
       {/* Bottom */}
       <div className="flex justify-between text-xs text-gray-500">
         <button>📩</button>
         <button>📞</button>
-        <button className="text-teal-600 font-medium">
+        <button className="font-medium" style={{ color: "#D96600" }}>
           View Profile
         </button>
       </div>

@@ -101,7 +101,6 @@ export function getAcademicDayStatus(
   academicDayMapOrDate?: Map<string, AcademicDayStatus> | Date,
   maybeDate?: Date,
 ): AcademicDayStatus {
-  const hasCentralMapArg = academicDayMapOrDate instanceof Map;
   const academicDayMap =
     academicDayMapOrDate instanceof Date ? undefined : academicDayMapOrDate;
   const date =
@@ -162,7 +161,6 @@ export function getAcademicDayStatus(
   const todayKey = toDateKey(new Date());
   const attendanceDayOrder = Number(data?.attendance?.day_order);
   if (
-    !hasCentralMapArg &&
     dateKey === todayKey &&
     Number.isFinite(attendanceDayOrder) &&
     attendanceDayOrder > 0

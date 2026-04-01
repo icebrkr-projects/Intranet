@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import type { ReactNode } from "react";
@@ -166,25 +167,20 @@ export function RoleShell({
               width: "42px",
               height: "42px",
               borderRadius: "12px",
-              background: "linear-gradient(135deg,#0D7377 0%,#14A085 100%)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               flexShrink: 0,
-              boxShadow: "0 6px 16px rgba(13,115,119,0.28)",
+              overflow: "hidden",
             }}
           >
-            <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-              <rect x="4" y="4" width="6" height="14" rx="1.5" fill="white" />
-              <rect x="12" y="4" width="6" height="6" rx="1.5" fill="white" opacity="0.8" />
-              <rect x="12" y="12" width="6" height="6" rx="1.5" fill="white" opacity="0.6" />
-            </svg>
+            <Image src="/logo.png" alt="Icebrkr Logo" width={42} height={42} className="object-cover w-full h-full" />
           </div>
           <div>
-            <p style={{ fontFamily: "'DM Sans','Segoe UI',sans-serif", fontWeight: 800, fontSize: "16px", color: "#111827", lineHeight: 1.2, margin: 0 }}>
+            <p style={{ fontWeight: 800, fontSize: "16px", color: "#111827", lineHeight: 1.2, margin: 0 }}>
               Icebrkr
             </p>
-            <p style={{ fontFamily: "'DM Sans','Segoe UI',sans-serif", fontSize: "10px", color: "#9CA3AF", textTransform: "uppercase", letterSpacing: "0.08em", margin: 0 }}>
+            <p style={{ fontSize: "10px", color: "#9CA3AF", textTransform: "uppercase", letterSpacing: "0.08em", margin: 0 }}>
               {productLabel}
             </p>
           </div>
@@ -206,15 +202,15 @@ export function RoleShell({
                   padding: "10px 14px",
                   borderRadius: "12px",
                   fontSize: "13.5px",
-                  fontFamily: "'DM Sans','Segoe UI',sans-serif",
+
                   fontWeight: isActive ? 700 : 500,
-                  color: isActive ? "#0D7377" : "#6B7280",
+                  color: isActive ? "#D96600" : "#6B7280",
                   background: isActive
-                    ? "linear-gradient(135deg,rgba(13,115,119,0.10) 0%,rgba(20,160,133,0.07) 100%)"
+                    ? "linear-gradient(135deg,rgba(217,102,0,0.10) 0%,rgba(255,154,0,0.07) 100%)"
                     : "transparent",
                   textDecoration: "none",
                   transition: "all 0.15s ease",
-                  borderLeft: isActive ? "3px solid #0D7377" : "3px solid transparent",
+                  borderLeft: isActive ? "3px solid #D96600" : "3px solid transparent",
                   marginBottom: "1px",
                 }}
                 onMouseEnter={(e) => {
@@ -248,7 +244,7 @@ export function RoleShell({
           <Link
             href="/settings"
             onClick={onLinkClick}
-            style={{ display: "flex", alignItems: "center", gap: "11px", padding: "10px 14px", borderRadius: "12px", fontSize: "13.5px", fontFamily: "'DM Sans','Segoe UI',sans-serif", fontWeight: 500, color: "#6B7280", textDecoration: "none", borderLeft: "3px solid transparent", transition: "background 0.15s" }}
+            style={{ display: "flex", alignItems: "center", gap: "11px", padding: "10px 14px", borderRadius: "12px", fontSize: "13.5px", fontWeight: 500, color: "#6B7280", textDecoration: "none", borderLeft: "3px solid transparent", transition: "background 0.15s" }}
             onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.background = "#F9FAFB"; }}
             onMouseLeave={(e) => { (e.currentTarget as HTMLAnchorElement).style.background = "transparent"; }}
           >
@@ -263,8 +259,8 @@ export function RoleShell({
 
           <button
             onClick={() => { onLinkClick?.(); logout(); }}
-            style={{ display: "flex", alignItems: "center", gap: "11px", padding: "10px 14px", borderRadius: "12px", fontSize: "13.5px", fontFamily: "'DM Sans','Segoe UI',sans-serif", fontWeight: 500, color: "#EF4444", background: "none", border: "none", cursor: "pointer", textAlign: "left", borderLeft: "3px solid transparent", width: "100%", transition: "background 0.15s" }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#FEF2F2"; }}
+            style={{ display: "flex", alignItems: "center", gap: "11px", padding: "10px 14px", borderRadius: "12px", fontSize: "13.5px", fontWeight: 500, color: "#D00026", background: "none", border: "none", cursor: "pointer", textAlign: "left", borderLeft: "3px solid transparent", width: "100%", transition: "background 0.15s" }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#FFF4F5"; }}
             onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
           >
             <span style={{ width: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -283,7 +279,7 @@ export function RoleShell({
     <>
       <style>{SHELL_CSS}</style>
 
-      <div style={{ minHeight: "100vh", display: "flex", backgroundColor: "#EEF2F6" }}>
+      <div style={{ minHeight: "100vh", display: "flex", backgroundColor: "#FFF9F1" }}>
 
         {/* ── Desktop Sidebar ──────────────────────────────────────── */}
         <aside
@@ -293,7 +289,7 @@ export function RoleShell({
             flexShrink: 0,
             backgroundColor: "#ffffff",
             padding: "24px 16px",
-            boxShadow: "1px 0 0 0 #E5E7EB",
+            boxShadow: "1px 0 0 0 #FFCD90",
             flexDirection: "column",
             position: "sticky",
             top: 0,
@@ -428,10 +424,10 @@ export function RoleShell({
               </button>
 
               <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
-                <h1 style={{ fontFamily: "'DM Sans','Segoe UI',sans-serif", fontWeight: 700, fontSize: "17px", color: "#111827", margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                <h1 style={{ fontWeight: 700, fontSize: "17px", color: "#111827", margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {derivedTitle}
                 </h1>
-                <span style={{ fontSize: "11px", fontFamily: "'DM Sans','Segoe UI',sans-serif", fontWeight: 600, color: "#0D7377", backgroundColor: "#E6F4F4", padding: "3px 10px", borderRadius: "20px", letterSpacing: "0.04em", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>
+                <span style={{ fontSize: "11px", fontWeight: 600, color: "#8B4200", backgroundColor: "#FFE6C8", padding: "3px 10px", borderRadius: "20px", letterSpacing: "0.04em", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>
                   {derivedSubtitle}
                 </span>
               </div>
@@ -449,9 +445,9 @@ export function RoleShell({
                   type="text"
                   placeholder="Search events..."
                   className="shell-search-input"
-                  style={{ paddingLeft: "32px", paddingRight: "14px", paddingTop: "7px", paddingBottom: "7px", border: "1px solid #E5E7EB", borderRadius: "50px", fontSize: "13px", fontFamily: "'DM Sans','Segoe UI',sans-serif", color: "#374151", backgroundColor: "#F9FAFB", outline: "none", transition: "border 0.15s, box-shadow 0.15s" }}
-                  onFocus={(e) => { e.currentTarget.style.borderColor = "#0D7377"; e.currentTarget.style.boxShadow = "0 0 0 3px rgba(13,115,119,0.1)"; }}
-                  onBlur={(e) => { e.currentTarget.style.borderColor = "#E5E7EB"; e.currentTarget.style.boxShadow = "none"; }}
+                  style={{ paddingLeft: "32px", paddingRight: "14px", paddingTop: "7px", paddingBottom: "7px", border: "1px solid #E5E7EB", borderRadius: "50px", fontSize: "13px", color: "#374151", backgroundColor: "#F9FAFB", outline: "none", transition: "border 0.15s, box-shadow 0.15s" }}
+                  onFocus={(e) => { e.currentTarget.style.borderColor = "#FF9A00"; e.currentTarget.style.boxShadow = "0 0 0 3px rgba(255,154,0,0.12)"; }}
+                  onBlur={(e) => { e.currentTarget.style.borderColor = "#FFCD90"; e.currentTarget.style.boxShadow = "none"; }}
                 />
               </div>
 
@@ -474,10 +470,10 @@ export function RoleShell({
 
               {/* Avatar + Name */}
               <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
-                <div style={{ width: "34px", height: "34px", borderRadius: "50%", background: "linear-gradient(135deg,#0D7377 0%,#14A085 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontSize: "13px", fontWeight: 700, boxShadow: "0 2px 8px rgba(13,115,119,0.25)", flexShrink: 0 }}>
+                <div style={{ width: "34px", height: "34px", borderRadius: "50%", background: "linear-gradient(135deg,#D96600 0%,#FF9A00 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontSize: "13px", fontWeight: 700, boxShadow: "0 2px 8px rgba(217,102,0,0.25)", flexShrink: 0 }}>
                   {userInitial}
                 </div>
-                <span className="shell-avatar-name" style={{ fontSize: "13px", fontFamily: "'DM Sans','Segoe UI',sans-serif", color: "#374151", fontWeight: 600, whiteSpace: "nowrap" }}>
+                <span className="shell-avatar-name" style={{ fontSize: "13px", color: "#374151", fontWeight: 600, whiteSpace: "nowrap" }}>
                   {userName.split(" ")[0]}
                 </span>
               </div>

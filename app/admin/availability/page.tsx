@@ -30,6 +30,7 @@ type StudentProfileRow = {
   avatar_url: string | null;
 };
 
+
 type FilterState = {
   department: string;
   program: string;
@@ -120,6 +121,7 @@ function getStudentBreakdown(
     now,
   );
 
+
   return {
     name: getStudentName(student.data),
     registrationNumber: reg,
@@ -165,7 +167,7 @@ function StudentDetailsModal({
         className="w-full max-w-[480px] overflow-y-auto rounded-[26px] bg-white shadow-[0_32px_80px_rgba(15,40,52,0.24)]"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="relative rounded-t-[26px] bg-[linear-gradient(135deg,#173f4e_0%,#285b6c_100%)] px-6 pb-6 pt-7">
+        <div className="relative rounded-t-[26px] bg-[linear-gradient(135deg,#8B4200_0%,#D96600_100%)] px-6 pb-6 pt-7">
           <button
             className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-none bg-white/15 text-xl font-semibold text-white transition-colors hover:bg-white/25"
             onClick={onClose}
@@ -587,27 +589,56 @@ export default function AdminAvailabilityPage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const academicDayMap = useMemo(
-    () =>
-      new Map(
-        students
-          .flatMap((student) => extractAcademicDayStatusRows(student.data))
-          .map((row) => [
-            row.date,
-            {
-              date: row.date,
-              dayOrder:
-                typeof row.day_order === "number" && row.day_order > 0
-                  ? row.day_order
-                  : null,
-              isHoliday: Boolean(row.is_holiday),
-              title: row.title?.trim() || null,
-              source: "planner" as const,
-            },
-          ]),
-      ),
-    [students],
-  );
+  const academicDayMap = useMemo(() => {
+    const map = new Map(
+      students
+        .flatMap((student) => extractAcademicDayStatusRows(student.data))
+        .map((row) => [
+          row.date,
+          {
+            date: row.date,
+            dayOrder:
+              typeof row.day_order === "number" && row.day_order > 0
+                ? row.day_order
+                : null,
+            isHoliday: Boolean(row.is_holiday),
+            title: row.title?.trim() || null,
+            source: "planner" as const,
+          },
+        ]),
+    );
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    if (!map.has(todayKey)) {
+      const orderCounts = new Map<number, number>();
+
+      for (const student of students) {
+        const attendanceOrder = Number(student.data?.attendance?.day_order);
+        if (Number.isFinite(attendanceOrder) && attendanceOrder > 0) {
+          orderCounts.set(
+            attendanceOrder,
+            (orderCounts.get(attendanceOrder) ?? 0) + 1,
+          );
+        }
+      }
+
+      if (orderCounts.size > 0) {
+        const [mostFrequentOrder] = [...orderCounts.entries()].sort(
+          ([, countA], [, countB]) => countB - countA,
+        )[0];
+
+        map.set(todayKey, {
+          date: todayKey,
+          dayOrder: mostFrequentOrder,
+          isHoliday: false,
+          title: null,
+          source: "attendance",
+        });
+      }
+    }
+
+    return map;
+  }, [students]);
 
   const statusRows = useMemo<AdminStatusRow[]>(() => {
     const availabilityMap = new Map(
@@ -747,30 +778,9 @@ export default function AdminAvailabilityPage() {
   const safeAvailablePage = Math.min(availablePage, availableTotalPages);
   const safeBusyPage = Math.min(busyPage, busyTotalPages);
   const currentAcademicDayStatus = useMemo(() => {
-    const centralStatus = academicDayMap.get(currentTime.toISOString().slice(0, 10));
-    if (centralStatus) {
-      return centralStatus;
-    }
-
-    for (const student of students) {
-      const plannerStatus = getAcademicDayStatus(student.data, currentTime);
-      if (plannerStatus.source !== "planner") {
-        continue;
-      }
-
-      if (plannerStatus.isHoliday || plannerStatus.dayOrder) {
-        return plannerStatus;
-      }
-    }
-
-    return {
-      date: currentTime.toISOString().slice(0, 10),
-      dayOrder: null,
-      isHoliday: false,
-      title: null,
-      source: "unknown" as const,
-    };
-  }, [academicDayMap, currentTime, students]);
+    const adminStatus = getAcademicDayStatus(null, academicDayMap, currentTime);
+    return adminStatus;
+  }, [academicDayMap, currentTime]);
 
   const pagedAvailableRows = useMemo(
     () =>
@@ -830,9 +840,8 @@ export default function AdminAvailabilityPage() {
             >
               {currentAcademicDayStatus.isHoliday
                 ? currentAcademicDayStatus.title || "Holiday"
-                : currentAcademicDayStatus.dayOrder
-                  ? `Day Order ${currentAcademicDayStatus.dayOrder}`
-                  : "Day Order Unknown"}
+                : `Day Order: ${currentAcademicDayStatus.dayOrder}`}
+                 
             </span>
             <span className="rounded-full border border-app-border bg-[#f7fafb] px-3 py-1.5 text-sm font-medium text-brand-700">
               Live at {formatNowLabel(currentTime)}

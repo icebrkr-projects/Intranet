@@ -388,7 +388,7 @@ export default function StudentProfilePage() {
                   className="object-cover"
                 />
               ) : (
-                <div className="absolute inset-0 flex items-center justify-center bg-[linear-gradient(145deg,#173f4e_0%,#2f6170_100%)] text-[2.4rem] font-semibold tracking-[-0.06em] text-white">
+                <div className="absolute inset-0 flex items-center justify-center bg-[linear-gradient(145deg,#8B4200_0%,#2f6170_100%)] text-[2.4rem] font-semibold tracking-[-0.06em] text-white">
                   {avatarInitial}
                 </div>
               )}
@@ -404,7 +404,7 @@ export default function StudentProfilePage() {
               {isEditing ? (
                 <button
                   type="button"
-                  className="absolute bottom-4 right-3 flex h-7 w-7 items-center justify-center rounded-full bg-brand-500 text-xs text-white shadow-[0_8px_16px_rgba(40,91,108,0.24)] disabled:opacity-60"
+                  className="absolute bottom-4 right-3 flex h-7 w-7 items-center justify-center rounded-full bg-brand-500 text-xs text-white shadow-[0_8px_16px_rgba(217,102,0,0.24)] disabled:opacity-60"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingAvatar}
                   aria-label="Upload profile image"
