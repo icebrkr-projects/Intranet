@@ -19,6 +19,11 @@ type ScrapePayload = {
   session_data?: unknown;
 };
 
+type AdminRecord = {
+  email: string;
+  name?: string | null;
+};
+
 function getTodayKey() {
   const now = new Date();
   const year = now.getFullYear();
@@ -83,16 +88,31 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      if (netid === "admin@icebrkr.com" && password === "12345678") {
-        document.cookie = "loggedIn=true; path=/; max-age=86400";
-        document.cookie = "role=admin; path=/; max-age=86400";
-        router.push("/admin");
-        return;
-      }
-
       if (!supabase) {
         alert("Database connection not available. Please try again later.");
         setLoading(false);
+        return;
+      }
+
+      const { data: adminUser } = await supabase
+        .from("admins")
+        .select("email, name")
+        .eq("email", netid)
+        .maybeSingle<AdminRecord>();
+
+      if (adminUser) {
+        const adminApiData = await fetchScrapePayload(netid, password);
+
+        if (adminApiData.status === "success") {
+          localStorage.removeItem("studentData");
+          localStorage.setItem("netid", netid);
+          document.cookie = "loggedIn=true; path=/; max-age=86400";
+          document.cookie = "role=admin; path=/; max-age=86400";
+          router.push("/admin");
+          return;
+        }
+
+        alert(adminApiData?.message || "Invalid credentials");
         return;
       }
 

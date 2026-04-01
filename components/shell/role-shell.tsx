@@ -204,19 +204,19 @@ export function RoleShell({
                   fontSize: "13.5px",
 
                   fontWeight: isActive ? 700 : 500,
-                  color: isActive ? "var(--green-700)" : "var(--app-muted)",
+                  color: isActive ? "#7d7d7d" : "#727272",
                   background: isActive
-                    ? "linear-gradient(135deg,rgba(39,189,102,0.18) 0%,rgba(39,189,102,0.08) 100%)"
+                    ? "linear-gradient(135deg,rgba(125,125,125,0.10) 0%,rgba(167,167,167,0.07) 100%)"
                     : "transparent",
                   textDecoration: "none",
                   transition: "all 0.15s ease",
-                  borderLeft: isActive ? "3px solid var(--green-700)" : "3px solid transparent",
+                  borderLeft: isActive ? "3px solid #7d7d7d" : "3px solid transparent",
                   marginBottom: "1px",
                 }}
                 onMouseEnter={(e) => {
                   if (!isActive) {
-                    (e.currentTarget as HTMLAnchorElement).style.background = "rgba(39,189,102,0.08)";
-                    (e.currentTarget as HTMLAnchorElement).style.color = "var(--green-700)";
+                    (e.currentTarget as HTMLAnchorElement).style.background = "#fafafa";
+                    (e.currentTarget as HTMLAnchorElement).style.color = "#404040";
                   }
                 }}
                 onMouseLeave={(e) => {
@@ -241,22 +241,6 @@ export function RoleShell({
 
         {/* Bottom */}
         <div style={{ display: "flex", flexDirection: "column", gap: "2px", paddingTop: "12px", borderTop: "1px solid #f4f4f4" }}>
-          <Link
-            href="/settings"
-            onClick={onLinkClick}
-            style={{ display: "flex", alignItems: "center", gap: "11px", padding: "10px 14px", borderRadius: "12px", fontSize: "13.5px", fontWeight: 500, color: "var(--app-muted)", textDecoration: "none", borderLeft: "3px solid transparent", transition: "background 0.15s" }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.background = "rgba(39,189,102,0.08)"; (e.currentTarget as HTMLAnchorElement).style.color = "var(--green-700)"; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLAnchorElement).style.background = "transparent"; (e.currentTarget as HTMLAnchorElement).style.color = "var(--app-muted)"; }}
-          >
-            <span style={{ width: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.55, flexShrink: 0 }}>
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
-                <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.5" />
-                <path d="M8 1v2M8 13v2M1 8h2M13 8h2M2.93 2.93l1.41 1.41M11.66 11.66l1.41 1.41M2.93 13.07l1.41-1.41M11.66 4.34l1.41-1.41" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-            </span>
-            Settings
-          </Link>
-
           <button
             onClick={() => { onLinkClick?.(); logout(); }}
             style={{ display: "flex", alignItems: "center", gap: "11px", padding: "10px 14px", borderRadius: "12px", fontSize: "13.5px", fontWeight: 500, color: "#434343", background: "none", border: "none", cursor: "pointer", textAlign: "left", borderLeft: "3px solid transparent", width: "100%", transition: "background 0.15s" }}
@@ -427,7 +411,7 @@ export function RoleShell({
                 <h1 style={{ fontWeight: 700, fontSize: "17px", color: "#181818", margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {derivedTitle}
                 </h1>
-                <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--green-900)", backgroundColor: "var(--green-100)", padding: "3px 10px", borderRadius: "20px", letterSpacing: "0.04em", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>
+                <span style={{ fontSize: "11px", fontWeight: 600, color: "#505050", backgroundColor: "#eaeaea", padding: "3px 10px", borderRadius: "20px", letterSpacing: "0.04em", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>
                   {derivedSubtitle}
                 </span>
               </div>
