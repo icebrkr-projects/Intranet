@@ -78,18 +78,11 @@ export default function LoginPage() {
 
   const router = useRouter();
 
-  const handleLogin = async (e: React.FormEvent) => {
+ const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      if (netid === "admin@icebrkr.com" && password === "12345678") {
-        document.cookie = "loggedIn=true; path=/; max-age=86400";
-        document.cookie = "role=admin; path=/; max-age=86400";
-        router.push("/admin");
-        return;
-      }
-
       if (!supabase) {
         alert("Database connection not available. Please try again later.");
         setLoading(false);
@@ -101,6 +94,19 @@ export default function LoginPage() {
         .select("*")
         .eq("netid", netid)
         .maybeSingle();
+
+      // Admin login: check role in DB, verify password directly
+      if (user?.role === "admin") {
+        if (user.password !== password) {
+          alert("Invalid credentials");
+          return;
+        }
+        localStorage.setItem("netid", netid);
+        document.cookie = "loggedIn=true; path=/; max-age=86400";
+        document.cookie = "role=admin; path=/; max-age=86400";
+        router.push("/admin");
+        return;
+      }
 
       const existingSessionData =
         user?.data && typeof user.data === "object" ? user.data.session_data : null;
@@ -123,10 +129,7 @@ export default function LoginPage() {
         if (user) {
           const { error: updateError } = await supabase
             .from("students")
-            .update({
-              password,
-              data: apiData,
-            })
+            .update({ password, data: apiData })
             .eq("netid", netid);
 
           if (updateError) {
@@ -137,13 +140,7 @@ export default function LoginPage() {
         } else {
           const { error: insertError } = await supabase
             .from("students")
-            .insert([
-              {
-                netid,
-                password,
-                data: apiData,
-              },
-            ]);
+            .insert([{ netid, password, data: apiData }]);
 
           if (insertError) {
             console.error("INSERT ERROR:", insertError);
@@ -157,17 +154,14 @@ export default function LoginPage() {
         window.dispatchEvent(new Event("student-data-updated"));
         document.cookie = "loggedIn=true; path=/; max-age=86400";
         document.cookie = "role=student; path=/; max-age=86400";
-        // Check if profile exists
+
         const { data: profile } = await supabase
           .from("student_profiles")
           .select("id")
           .eq("student_netid", netid)
           .maybeSingle();
-        if (!profile) {
-          router.push("/student/profile");
-        } else {
-          router.push("/student");
-        }
+
+        router.push(profile ? "/student" : "/student/profile");
         return;
       }
 
@@ -178,17 +172,14 @@ export default function LoginPage() {
         window.dispatchEvent(new Event("student-data-updated"));
         document.cookie = "loggedIn=true; path=/; max-age=86400";
         document.cookie = "role=student; path=/; max-age=86400";
-        // Check if profile exists
+
         const { data: profile } = await supabase
           .from("student_profiles")
           .select("id")
           .eq("student_netid", netid)
           .maybeSingle();
-        if (!profile) {
-          router.push("/student/profile");
-        } else {
-          router.push("/student");
-        }
+
+        router.push(profile ? "/student" : "/student/profile");
         return;
       }
 

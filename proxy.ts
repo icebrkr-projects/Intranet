@@ -1,10 +1,9 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from 'next/server';
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Skip middleware for static files, API routes, and Next.js internals
+  // Skip proxy for static files, API routes, and Next.js internals
   if (
     pathname.startsWith('/_next/') ||
     pathname.startsWith('/api/') ||
@@ -14,6 +13,7 @@ export function middleware(request: NextRequest) {
   }
 
   const isLoggedIn = request.cookies.get("loggedIn");
+  const role = request.cookies.get("role")?.value;
 
   // If NOT logged in and not on login page → redirect to login
   if (!isLoggedIn && pathname !== "/login") {
@@ -22,9 +22,23 @@ export function middleware(request: NextRequest) {
 
   // If logged in and on login page → redirect to appropriate dashboard
   if (isLoggedIn && pathname === "/login") {
-    const role = request.cookies.get("role")?.value;
     const redirectPath = role === "admin" ? "/admin" : "/student/timetable";
     return NextResponse.redirect(new URL(redirectPath, request.url));
+  }
+
+  // Block students from /admin routes
+  if (isLoggedIn && pathname.startsWith("/admin") && role !== "admin") {
+    return NextResponse.redirect(new URL("/student/timetable", request.url));
+  }
+
+  // Block admins from /student routes
+  if (isLoggedIn && pathname.startsWith("/student") && role !== "admin" && role !== "student") {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
+  // Block admins from /student routes specifically
+  if (isLoggedIn && pathname.startsWith("/student") && role === "admin") {
+    return NextResponse.redirect(new URL("/admin", request.url));
   }
 
   return NextResponse.next();
@@ -32,12 +46,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
     '/((?!_next/static|_next/image|favicon.ico).*)',
   ],
 };

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Lexend } from "next/font/google";
 import "./globals.css";
+<html lang="en" data-scroll-behavior="smooth"></html>
 
 const lexend = Lexend({
   variable: "--font-lexend",
