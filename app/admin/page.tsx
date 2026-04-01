@@ -73,6 +73,10 @@ type ActivityItem = {
   tone: "neutral" | "positive" | "warning";
 };
 
+type ActivityItemWithSortKey = ActivityItem & {
+  sortKey: number;
+};
+
 function toDateTimeValue(date: string, time?: string | null) {
   if (!date) {
     return Number.NaN;
@@ -412,7 +416,7 @@ export default function AdminDashboard() {
           sortKey: new Date(profile.updatedAt).getTime(),
         };
       })
-      .filter((item): item is ActivityItem & { sortKey: number } => Boolean(item));
+      .filter((item): item is ActivityItemWithSortKey => item !== null);
 
     const availabilityUpdates = availabilityRecords
       .map((record) => {
@@ -448,7 +452,7 @@ export default function AdminDashboard() {
           sortKey: new Date(timestamp).getTime(),
         };
       })
-      .filter((item): item is ActivityItem & { sortKey: number } => Boolean(item));
+      .filter((item): item is ActivityItemWithSortKey => item !== null);
 
     return [...profileUpdates, ...availabilityUpdates]
       .sort((left, right) => right.sortKey - left.sortKey)
