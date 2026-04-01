@@ -300,11 +300,13 @@ const CSS = `
 .ib-tscroll:active {
   cursor: grabbing;
 }
-  .ib-tscroll table {
+.ib-tscroll table {
     width: 100%;
     min-width: 540px;
     border-collapse: collapse;
   }
+  .ib-table-wrap { display: block; }
+  .ib-mobile-list { display: none; }
 
   .ib-row { transition:background .1s; cursor:pointer; }
   .ib-row:hover { background:rgba(39,189,102,0.12) !important; }
@@ -395,6 +397,8 @@ const CSS = `
     .ib-layout { flex-direction: column; }
     .ib-sb     { display: none; }
     .ib-mf     { display: block; }
+    .ib-table-wrap { display: none; }
+    .ib-mobile-list { display: flex; }
   }
 
   @media (max-width: 600px) {
@@ -547,7 +551,7 @@ export default function AdminStudentsPage() {
   const [mfOpen, setMfOpen]             = useState(false);
   const [exportPulse, setExportPulse]   = useState(false);
 
-  const PER_PAGE = 10;
+  const PER_PAGE = 5;
 
   useEffect(() => {
     async function load() {
@@ -824,10 +828,160 @@ export default function AdminStudentsPage() {
               <div style={{ padding: 18, textAlign: "center", color: "#434343", fontSize: 12 }}>⚠ {error}</div>
             )}
 
+            <div
+              className="ib-mobile-list"
+              style={{ flexDirection: "column", gap: 10, padding: "10px 12px 14px" }}
+            >
+              {loading
+                ? Array.from({ length: 5 }).map((_, i) => (
+                    <div
+                      key={i}
+                      style={{
+                        border: "1px solid #ebebeb",
+                        borderRadius: 14,
+                        padding: "12px",
+                        background: "#fff",
+                      }}
+                    >
+                      <div className="ib-skeleton" style={{ width: 120, marginBottom: 10 }} />
+                      <div className="ib-skeleton" style={{ width: "100%", marginBottom: 8 }} />
+                      <div className="ib-skeleton" style={{ width: "70%" }} />
+                    </div>
+                  ))
+                : paginated.length === 0
+                  ? (
+                    <div style={{ padding: 24, textAlign: "center", color: "#a5a5a5", fontSize: 12 }}>
+                      No students match your filters
+                    </div>
+                  )
+                  : paginated.map((s, idx) => {
+                      const name = getName(s);
+                      const dept = getDept(s);
+                      const prog = getProgram(s);
+                      const sem = getSem(s);
+                      const reg = getRegNo(s);
+                      const ds = deptStyle(dept);
+                      return (
+                        <button
+                          key={s.id}
+                          onClick={() => setSelected(s)}
+                          style={{
+                            border: "1px solid #ebebeb",
+                            borderRadius: 16,
+                            padding: "12px",
+                            background: "#fff",
+                            textAlign: "left",
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: 10,
+                            animation: `ibRowIn .22s ${idx * 0.03}s both ease`,
+                          }}
+                        >
+                          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
+                              <div style={{
+                                width: 36, height: 36, borderRadius: "50%",
+                                background: avatarGrad(name),
+                                flexShrink: 0,
+                                display: "flex", alignItems: "center", justifyContent: "center",
+                                color: "#fff", fontSize: 11, fontWeight: 700,
+                                boxShadow: "0 2px 6px rgba(0,0,0,.12)",
+                              }}>{initials(name)}</div>
+                              <div style={{ minWidth: 0, flex: 1 }}>
+                                <div style={{ fontSize: 13, fontWeight: 800, color: "#262626", lineHeight: 1.3 }}>{name}</div>
+                                <div style={{ marginTop: 3, fontSize: 10.5, color: "#8a8a8a" }}>{reg}</div>
+                              </div>
+                            </div>
+                            {s.avail === "available" ? (
+                              <span style={{
+                                display: "inline-flex", alignItems: "center", gap: 4,
+                                padding: "3px 8px", borderRadius: 999,
+                                background: "rgba(134,134,134,.09)", border: "1px solid rgba(134,134,134,.22)",
+                                color: "#575757", fontSize: 10, fontWeight: 700, flexShrink: 0,
+                              }}>
+                                <span className="ib-pulse" style={{ width: 5, height: 5, background: "#868686" }} />
+                                Available
+                              </span>
+                            ) : (
+                              <span style={{
+                                display: "inline-flex", alignItems: "center", gap: 4,
+                                padding: "3px 8px", borderRadius: 999,
+                                background: "rgba(67,67,67,.06)", border: "1px solid rgba(67,67,67,.18)",
+                                color: "#363636", fontSize: 10, fontWeight: 700, flexShrink: 0,
+                              }}>
+                                <span style={{ width: 5, height: 5, background: "#434343", borderRadius: "50%" }} />
+                                In Class
+                              </span>
+                            )}
+                          </div>
+
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                            <span style={{
+                              display: "inline-flex", alignItems: "center", gap: 4,
+                              fontSize: 10, fontWeight: 700, color: ds.text,
+                              background: ds.bg, borderRadius: 999, padding: "3px 8px",
+                              maxWidth: "100%",
+                            }}>
+                              <span style={{ width: 4, height: 4, borderRadius: "50%", background: ds.dot, flexShrink: 0 }} />
+                              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{dept}</span>
+                            </span>
+                            <span style={{
+                              display: "inline-flex", alignItems: "center",
+                              fontSize: 10, fontWeight: 700, color: "#5f5f5f",
+                              background: "#f4f4f4", borderRadius: 999, padding: "3px 8px",
+                            }}>
+                              {prog}
+                              {sem !== "—" ? ` · Sem ${sem}` : ""}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+            </div>
+
+            {!loading && totalPages > 1 && (
+              <div className="ib-mobile-list" style={{ padding: "0 12px 14px" }}>
+                <div className="ib-pgbar" style={{ borderTop: "none", padding: 0, width: "100%" }}>
+                  <span style={{ fontSize: 10, color: "#a5a5a5" }}>
+                    Page {page} of {totalPages}
+                  </span>
+                  <div style={{ display: "flex", gap: 3, flexWrap: "wrap" }}>
+                    <button
+                      className="ib-pgbtn"
+                      disabled={page === 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    >
+                      <svg width="8" height="8" viewBox="0 0 11 11" fill="none">
+                        <path d="M7 2L3.5 5.5 7 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                    {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => i + 1).map((p) => (
+                      <button
+                        key={p}
+                        className={`ib-pgbtn${p === page ? " on" : ""}`}
+                        onClick={() => setPage(p)}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                    <button
+                      className="ib-pgbtn"
+                      disabled={page === totalPages}
+                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    >
+                      <svg width="8" height="8" viewBox="0 0 11 11" fill="none">
+                        <path d="M4 2l3.5 3.5L4 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Scrollable table */}
             {/* Scrollable table */}
 <div
-  className="ib-tscroll"
+  className="ib-table-wrap ib-tscroll"
   onMouseDown={(e) => {
     const el = e.currentTarget;
     const startX = e.pageX - el.offsetLeft;
