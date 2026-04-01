@@ -590,23 +590,22 @@ export default function AdminAvailabilityPage() {
   }, []);
 
   const academicDayMap = useMemo(() => {
-    const map = new Map(
-      students
-        .flatMap((student) => extractAcademicDayStatusRows(student.data))
-        .map((row) => [
-          row.date,
-          {
-            date: row.date,
-            dayOrder:
-              typeof row.day_order === "number" && row.day_order > 0
-                ? row.day_order
-                : null,
-            isHoliday: Boolean(row.is_holiday),
-            title: row.title?.trim() || null,
-            source: "planner" as const,
-          },
-        ]),
-    );
+    const map: Map<string, AcademicDayStatus> = new Map();
+
+    for (const student of students) {
+      for (const row of extractAcademicDayStatusRows(student.data)) {
+        map.set(row.date, {
+          date: row.date,
+          dayOrder:
+            typeof row.day_order === "number" && row.day_order > 0
+              ? row.day_order
+              : null,
+          isHoliday: Boolean(row.is_holiday),
+          title: row.title?.trim() || null,
+          source: "planner" as const,
+        });
+      }
+    }
 
     const todayKey = new Date().toISOString().slice(0, 10);
     if (!map.has(todayKey)) {
@@ -632,7 +631,7 @@ export default function AdminAvailabilityPage() {
           dayOrder: mostFrequentOrder,
           isHoliday: false,
           title: null,
-          source: "attendance",
+          source: "attendance" as const,
         });
       }
     }
