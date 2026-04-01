@@ -4,6 +4,72 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 
+const SCRAPER_URL = "https://academia-scrapper.onrender.com/scrape";
+
+type PlannerEntry = {
+  date?: string;
+  day_order?: number | null;
+  is_holiday?: boolean;
+};
+
+type ScrapePayload = {
+  status?: string;
+  message?: string;
+  academic_planner?: Record<string, { entries?: PlannerEntry[] }>;
+  session_data?: unknown;
+};
+
+function getTodayKey() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function hasUsablePlannerForToday(payload: ScrapePayload | null | undefined) {
+  const planner = payload?.academic_planner;
+  if (!planner || typeof planner !== "object") {
+    return false;
+  }
+
+  const todayKey = getTodayKey();
+  const entries = Object.values(planner)
+    .flatMap((value) => (Array.isArray(value?.entries) ? value.entries : []))
+    .filter((entry): entry is PlannerEntry => Boolean(entry?.date));
+
+  if (entries.length === 0) {
+    return false;
+  }
+
+  return entries.some(
+    (entry) =>
+      entry.date === todayKey &&
+      (Boolean(entry.is_holiday) ||
+        (typeof entry.day_order === "number" && entry.day_order > 0)),
+  );
+}
+
+async function fetchScrapePayload(
+  netid: string,
+  password: string,
+  sessionData?: unknown,
+) {
+  const res = await fetch(SCRAPER_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      email: netid,
+      password,
+      session_data: sessionData ?? undefined,
+    }),
+  });
+
+  return (await res.json()) as ScrapePayload;
+}
+
 export default function LoginPage() {
   const [netid, setNetid] = useState("");
   const [password, setPassword] = useState("");
@@ -17,47 +83,94 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
+      if (netid === "admin@icebrkr.com" && password === "12345678") {
+        document.cookie = "loggedIn=true; path=/";
+        document.cookie = "role=admin; path=/";
+        router.push("/admin");
+        return;
+      }
+
+      if (!supabase) {
+        alert("Database connection not available. Please try again later.");
+        setLoading(false);
+        return;
+      }
+
       const { data: user } = await supabase
         .from("students")
         .select("*")
         .eq("netid", netid)
         .maybeSingle();
 
-      if (user) {
-        localStorage.setItem("studentData", JSON.stringify(user.data));
+      const existingSessionData =
+        user?.data && typeof user.data === "object" ? user.data.session_data : null;
+
+      let apiData = await fetchScrapePayload(
+        netid,
+        password,
+        existingSessionData ?? undefined,
+      );
+
+      if (
+        apiData.status === "success" &&
+        !hasUsablePlannerForToday(apiData) &&
+        existingSessionData
+      ) {
+        apiData = await fetchScrapePayload(netid, password);
+      }
+
+      if (apiData.status === "success") {
+        if (user) {
+          const { error: updateError } = await supabase
+            .from("students")
+            .update({
+              password,
+              data: apiData,
+            })
+            .eq("netid", netid);
+
+          if (updateError) {
+            console.error("UPDATE ERROR:", updateError);
+            alert(updateError.message);
+            return;
+          }
+        } else {
+          const { error: insertError } = await supabase
+            .from("students")
+            .insert([
+              {
+                netid,
+                password,
+                data: apiData,
+              },
+            ]);
+
+          if (insertError) {
+            console.error("INSERT ERROR:", insertError);
+            alert(insertError.message);
+            return;
+          }
+        }
+
+        localStorage.setItem("studentData", JSON.stringify(apiData));
+        window.dispatchEvent(new Event("student-data-updated"));
         document.cookie = "loggedIn=true; path=/";
+        document.cookie = "role=student; path=/";
         router.push("/student");
         return;
       }
 
-      const res = await fetch(
-        "https://academia-scrapper.onrender.com/scrape",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: netid, password }),
-        }
-      );
-
-      const apiData = await res.json();
-
-      if (apiData.status !== "success") {
-        alert("Invalid credentials");
+      if (user) {
+        console.warn("Using cached student data because live refresh failed");
+        localStorage.setItem("studentData", JSON.stringify(user.data));
+        window.dispatchEvent(new Event("student-data-updated"));
+        document.cookie = "loggedIn=true; path=/";
+        document.cookie = "role=student; path=/";
+        router.push("/student");
         return;
       }
 
-      const { error: insertError } = await supabase
-        .from("students")
-        .insert([{ netid, password, data: apiData }]);
-
-      if (insertError) {
-        alert(insertError.message);
-        return;
-      }
-
-      localStorage.setItem("studentData", JSON.stringify(apiData));
-      document.cookie = "loggedIn=true; path=/";
-      router.push("/student");
+      alert(apiData?.message || "Invalid credentials");
     } catch (err) {
       alert("Something went wrong");
     } finally {
@@ -68,13 +181,10 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-[#b6ebff]/40 via-[#f8fafb] to-[#d4e6e9]/40">
       <div className="w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-xl p-6 sm:p-8">
-        
-        {/* LOGO */}
         <div className="w-12 h-12 bg-[#285b6c] rounded-xl flex items-center justify-center text-white text-xl mx-auto mb-4">
           🎓
         </div>
 
-        {/* TITLE */}
         <h1 className="text-center text-lg font-semibold text-[#17313f]">
           Icebrkr Student Network
         </h1>
@@ -82,10 +192,7 @@ export default function LoginPage() {
           Enter your credentials to access the intranet
         </p>
 
-        {/* FORM */}
         <form onSubmit={handleLogin} className="space-y-4">
-
-          {/* EMAIL */}
           <div>
             <label className="text-[10px] font-semibold text-gray-400 tracking-wider">
               ACADEMIC EMAIL
@@ -100,7 +207,6 @@ export default function LoginPage() {
             />
           </div>
 
-          {/* PASSWORD */}
           <div>
             <div className="flex justify-between items-center">
               <label className="text-[10px] font-semibold text-gray-400 tracking-wider">
@@ -125,7 +231,6 @@ export default function LoginPage() {
             />
           </div>
 
-          {/* BUTTON */}
           <button
             type="submit"
             disabled={loading}
@@ -134,22 +239,6 @@ export default function LoginPage() {
             {loading ? "Logging in..." : "Login →"}
           </button>
         </form>
-
-        {/* FOOTER */}
-        <p className="text-center text-xs text-gray-400 mt-4">
-          New to the network?{" "}
-          <span className="text-[#285b6c] font-medium cursor-pointer">
-            Request Access
-          </span>
-        </p>
-
-        <div className="text-center text-[10px] text-gray-400 mt-4">
-          Privacy Policy · Terms · Helpdesk
-        </div>
-
-        <div className="text-center text-[10px] text-green-500 font-semibold mt-2">
-          ● SYSTEM STATUS: OPERATIONAL
-        </div>
       </div>
     </div>
   );

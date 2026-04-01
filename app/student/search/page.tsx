@@ -2,17 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import type { StudentRow } from "@/lib/availability";
 import StudentCard from "@/components/StudentCard";
 
 export default function DirectoryPage() {
-  const [students, setStudents] = useState<any[]>([]);
+  const [students, setStudents] = useState<StudentRow[]>([]);
   const [search, setSearch] = useState("");
 
   // 🔥 Fetch students
   useEffect(() => {
     const fetchStudents = async () => {
+      if (!supabase) {
+        setStudents([]);
+        return;
+      }
+
       const { data } = await supabase.from("students").select("*");
-      setStudents(data || []);
+      setStudents((data as StudentRow[]) || []);
     };
 
     fetchStudents();
